@@ -1752,7 +1752,14 @@ window.App = (function () {
     App.session.token = token;
     setRestoring(true);
     Promise.all([App.loadConfig(), App.api.authed('apiResumeSession')])
-      .then(function (results) { enterDashboard(results[1].user); })
+      .then(function (results) {
+        // O servidor devolve um token novo, com o prazo renovado.
+        if (results[1].token) {
+          App.session.token = results[1].token;
+          sessionStore.save(results[1].token);
+        }
+        enterDashboard(results[1].user);
+      })
       .catch(function (error) {
         if (error.handled) return; // sessão expirada: onExpired já limpou tudo e avisou
         // Falha de conexão não é logout: o token continua salvo para a próxima tentativa.
