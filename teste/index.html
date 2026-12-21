@@ -108,6 +108,24 @@
   --sidebar-width: 240px;
   --sidebar-rail: 52px;     /* espaço do botão de abrir quando a barra está fechada */
   --topbar-offset: 67px;    /* altura real da barra superior (App.sidebar atualiza) */
+
+  /* Gráficos (Indicadores). Status só onde a cor SIGNIFICA meta atingida ou não,
+     sempre com rótulo ao lado; séries e rampa para o resto (paleta validada para daltonismo). */
+  --viz-good: #0aac23;
+  --viz-warn: #fbb315;
+  --viz-bad: #dc3c3d;
+  --viz-serious: #f18a59;
+  --viz-series-1: #257de0;
+  --viz-series-2: #f47230;
+  --viz-ramp-1: #84b9f3;
+  --viz-ramp-2: #519ced;
+  --viz-ramp-3: #257de0;
+  --viz-ramp-4: #1b64be;
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
+  --viz-empty: #efefef;
+  --viz-neutral: #9c9c9c;
+  --viz-ink-on-fill: #0b0b0b; /* texto sobre verde e amarelo */
   color-scheme: light;
 }
 
@@ -136,6 +154,13 @@
 
   --color-chrome: #08080a;
   --color-chrome-strong: #2a2a32;
+
+  --viz-series-1: #338ced;
+  --viz-series-2: #e76624;
+  --viz-grid: #303030;
+  --viz-axis: #474747;
+  --viz-empty: #2c2c33;
+  --viz-neutral: #6b6b75;
 
   --overlay: rgba(0, 0, 0, .72);
   --focus-ring: 0 0 0 3px rgba(255, 113, 120, .35);
@@ -618,7 +643,158 @@ dialog.modal::backdrop { background: var(--overlay); }
 .calendar-day.is-selected { background: var(--color-brand); color: var(--color-on-brand); font-weight: 700; }
 .calendar-foot { display: flex; justify-content: space-between; margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
 
-/* ---------- 13. RESPONSIVO ---------- */
+/* ---------- 13. INDICADORES (JsInsights + JsCharts) ---------- */
+/* A tela de gráficos usa mais largura que as listas. */
+body.is-wide-view #view-dashboard { max-width: 1400px; }
+
+.insights-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: var(--space-3); align-items: end; }
+.insights-filters .btn { justify-self: start; }
+.insights-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-4); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.kpi {
+  padding: var(--space-3) var(--space-4); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: var(--radius);
+}
+.kpi-label { font-size: .78rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .03em; }
+.kpi-value { display: block; margin-top: var(--space-1); font-size: 1.55rem; font-weight: 700; line-height: 1.2; }
+.kpi-sub { font-size: .8rem; color: var(--color-text-muted); }
+
+.viz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--space-4); }
+.viz-card {
+  display: flex; flex-direction: column; min-width: 0; padding: var(--space-4);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+}
+.viz-card.is-wide { grid-column: 1 / -1; }
+.viz-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.viz-card-title { font-size: 1rem; font-weight: 700; }
+.viz-card-sub { font-size: .8rem; color: var(--color-text-muted); }
+.viz-card-head .link { flex: 0 0 auto; white-space: nowrap; }
+.viz-card-body { flex: 1 1 auto; min-width: 0; }
+
+/* Dica flutuante (uma só, presa ao body). */
+.chart-tip {
+  position: fixed; z-index: 60; max-width: 280px; pointer-events: none;
+  padding: .45rem .6rem; border-radius: var(--radius-sm); white-space: pre-line;
+  background: var(--color-text); color: var(--color-surface); font-size: .8rem; line-height: 1.4;
+  box-shadow: var(--shadow-lg);
+}
+[data-tip]:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; box-shadow: none; }
+
+/* Cores por papel: status (meta), série e rampa ordinal. */
+.mark-good { --mark: var(--viz-good); }
+.mark-warn { --mark: var(--viz-warn); }
+.mark-bad { --mark: var(--viz-bad); }
+.mark-serious { --mark: var(--viz-serious); }
+.mark-none { --mark: var(--viz-empty); }
+.mark-neutral { --mark: var(--viz-neutral); }
+.mark-series-1 { --mark: var(--viz-series-1); }
+.mark-series-2 { --mark: var(--viz-series-2); }
+.mark-ramp-1 { --mark: var(--viz-ramp-1); }
+.mark-ramp-2 { --mark: var(--viz-ramp-2); }
+.mark-ramp-3 { --mark: var(--viz-ramp-3); }
+.mark-ramp-4 { --mark: var(--viz-ramp-4); }
+
+.viz-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-3) 0 0; padding: 0; list-style: none; font-size: .8rem; color: var(--color-text-muted); }
+.viz-legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.viz-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--mark); flex: 0 0 auto; }
+.viz-swatch-dashed { width: 16px; height: 0; border-top: 1px dashed var(--color-text-muted); flex: 0 0 auto; }
+.viz-empty { padding: var(--space-5) var(--space-3); text-align: center; color: var(--color-text-muted); font-size: .9rem; }
+
+/* Barras horizontais (loja, setor, regional). */
+.hbars { display: flex; flex-direction: column; gap: 2px; max-height: 430px; overflow-y: auto; padding-right: var(--space-1); }
+.hbar {
+  display: grid; grid-template-columns: minmax(90px, 34%) 1fr 3.8rem; align-items: center; gap: var(--space-2);
+  width: 100%; padding: .2rem .25rem; border: 0; border-radius: var(--radius-sm); background: none;
+  color: var(--color-text); font-size: .82rem; text-align: left;
+}
+button.hbar { cursor: pointer; }
+button.hbar:hover { background: var(--color-surface-muted); }
+.hbar.is-dimmed { opacity: .45; }
+.hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { position: relative; height: 14px; }
+.hbar-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--mark); border-radius: 0 4px 4px 0; }
+.hbar-goal { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 1px dashed var(--color-text-muted); }
+.hbar-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Colunas (dia da semana, volume por mês, faixas de tempo). */
+.cols { --col-label: 1.5rem; --col-top: 1.3rem; position: relative; display: flex; gap: 2px; height: 220px; }
+.vcol { position: relative; flex: 1 1 0; min-width: 0; border: 0; padding: 0; background: none; color: var(--color-text); font: inherit; }
+button.vcol { cursor: pointer; }
+button.vcol:hover .col-area { background: var(--color-surface-muted); }
+.vcol.is-dimmed { opacity: .45; }
+.col-area { position: absolute; left: 0; right: 0; top: var(--col-top); bottom: var(--col-label); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.col-stack { position: absolute; left: 18%; right: 18%; bottom: 0; display: flex; flex-direction: column-reverse; gap: 2px; max-width: 56px; margin: 0 auto; }
+.col-seg { background: var(--mark); min-height: 2px; }
+.col-seg:last-child { border-radius: 4px 4px 0 0; }
+/* Fundo da superfície: a linha tracejada da meta passa por trás do número, sem cortá-lo. */
+.col-value {
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 1; padding: 0 3px;
+  background: var(--color-surface); font-size: .76rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.col-label { position: absolute; left: 0; right: 0; bottom: 0; height: var(--col-label); padding-top: .3rem; text-align: center; font-size: .76rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--viz-axis); }
+.cols-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--color-text-muted); pointer-events: none; }
+
+/* Linha (SVG desenhado na largura real do cartão). */
+.viz-line { display: block; width: 100%; overflow: visible; }
+.viz-line text { fill: var(--color-text-muted); font-size: 11px; font-family: var(--font); }
+.viz-line .is-strong { fill: var(--color-text); font-weight: 600; }
+.viz-line .grid { stroke: var(--viz-grid); stroke-width: 1; }
+.viz-line .goal { stroke: var(--color-text-muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.viz-line .path { fill: none; stroke: var(--viz-series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.viz-line .dot { fill: var(--viz-series-1); stroke: var(--color-surface); stroke-width: 2; }
+.viz-line .hit { fill: transparent; cursor: pointer; }
+/* Só a faixa de toque recebe o mouse: a dica aparece mesmo com o ponteiro sobre o ponto. */
+.viz-line .path, .viz-line .dot, .viz-line .grid, .viz-line .goal, .viz-line text { pointer-events: none; }
+.viz-line .hit:hover, .viz-line .hit.is-selected { fill: var(--color-surface-muted); }
+
+/* Medidor do percentual geral. */
+.gauge { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.gauge svg { width: 100%; max-width: 320px; }
+.gauge .track { fill: none; stroke: var(--viz-empty); stroke-width: 18; }
+.gauge .value { fill: none; stroke: var(--mark); stroke-width: 18; }
+.gauge .goal { stroke: var(--color-text); stroke-width: 2; }
+.gauge .number { fill: var(--color-text); font-size: 34px; font-weight: 700; font-family: var(--font); }
+.gauge .scale { fill: var(--color-text-muted); font-size: 11px; font-family: var(--font); }
+.status-label { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 700; }
+.status-label::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--mark); }
+
+/* Calendário de calor (registros por dia). */
+.heat { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.heat-head { text-align: center; font-size: .72rem; font-weight: 700; color: var(--color-text-muted); padding-bottom: .2rem; }
+.heat-cell {
+  display: flex; flex-direction: column; justify-content: space-between; min-height: 46px; padding: .2rem .3rem;
+  border-radius: 4px; background: var(--mark, transparent); color: var(--viz-ink-on-fill); font-size: .7rem;
+}
+.heat-cell.mark-bad { color: #fff; }
+.heat-cell.mark-none { color: var(--color-text-muted); }
+.heat-cell.is-blank { background: none; }
+.heat-day { font-weight: 700; }
+.heat-value { align-self: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Barra segmentada (situação das ausências). */
+.segbar { display: flex; gap: 2px; height: 26px; }
+.segbar-seg { background: var(--mark); min-width: 3px; }
+.segbar-seg:first-child { border-radius: 4px 0 0 4px; }
+.segbar-seg:last-child { border-radius: 0 4px 4px 0; }
+.segbar-seg:only-child { border-radius: 4px; }
+.seg-list { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-4) 0 0; padding: 0; list-style: none; font-size: .85rem; }
+.seg-list li { display: grid; grid-template-columns: 12px 1fr auto 3.8rem; align-items: center; gap: var(--space-2); }
+.seg-list .num { text-align: right; font-variant-numeric: tabular-nums; }
+.seg-list .pct { text-align: right; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+/* Visão em tabela de cada cartão. */
+.viz-table-wrap { max-height: 430px; overflow: auto; }
+.viz-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.viz-table th, .viz-table td { padding: .35rem .5rem; border-bottom: 1px solid var(--color-border); text-align: left; }
+.viz-table th { position: sticky; top: 0; background: var(--color-surface); color: var(--color-text-muted); font-weight: 700; }
+.viz-table td.num, .viz-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (forced-colors: active) {
+  .hbar-fill, .col-seg, .segbar-seg, .viz-swatch { forced-color-adjust: none; border: 1px solid CanvasText; }
+}
+
+/* ---------- 14. RESPONSIVO ---------- */
 @media (max-width: 720px) {
   .topbar-title { display: none; }
   .field-grid-3 { grid-template-columns: 1fr; }
@@ -813,6 +989,11 @@ dialog.modal::backdrop { background: var(--overlay); }
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <span class="side-tab-label">Justificativas expiradas</span>
       </button>
+      <button class="side-tab" type="button" role="tab" id="manager-tab-insights" data-tab="insights"
+              aria-controls="insights-area" aria-selected="false" tabindex="-1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <span class="side-tab-label">Indicadores</span>
+      </button>
       <button class="side-tab" type="button" role="tab" id="manager-tab-members" data-tab="members"
               aria-controls="members-area" aria-selected="false" tabindex="-1">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
@@ -842,6 +1023,11 @@ dialog.modal::backdrop { background: var(--overlay); }
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
         <span class="side-tab-label">Solicitações de cadastro</span>
         <span id="signups-count" class="side-tab-badge" hidden></span>
+      </button>
+      <button class="side-tab" type="button" role="tab" id="panel-tab-insights" data-tab="insights"
+              aria-controls="insights-area" aria-selected="false" tabindex="-1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <span class="side-tab-label">Indicadores</span>
       </button>
       <button class="side-tab" type="button" role="tab" id="panel-tab-members" data-tab="members"
               aria-controls="members-area" aria-selected="false" tabindex="-1">
@@ -1041,6 +1227,47 @@ dialog.modal::backdrop { background: var(--overlay); }
     </div>
     <p id="members-summary" class="text-muted text-sm" aria-live="polite"></p>
     <div id="members-list" class="list"></div>
+  </section>
+
+  <!-- ================= INDICADORES (os dois perfis) =================
+       Os cartões de gráfico são montados por JsInsights.html. -->
+  <section id="insights-area" role="tabpanel" aria-label="Indicadores" hidden>
+    <div class="section-header">
+      <div id="insights-meta" class="insights-meta text-muted text-sm"></div>
+      <button id="insights-refresh" class="icon-btn" type="button" aria-label="Atualizar indicadores" title="Atualizar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
+      </button>
+    </div>
+    <div class="filters-card">
+      <div class="insights-filters">
+        <div class="field">
+          <label for="insights-year" class="field-label">Ano</label>
+          <select id="insights-year" class="input input-sm"></select>
+        </div>
+        <div class="field">
+          <label for="insights-month" class="field-label">Mês</label>
+          <select id="insights-month" class="input input-sm"></select>
+        </div>
+        <div class="field" id="insights-region-wrap">
+          <label for="insights-region" class="field-label">Regional</label>
+          <select id="insights-region" class="input input-sm"></select>
+        </div>
+        <div class="field" id="insights-store-wrap">
+          <label for="insights-store" class="field-label">Loja</label>
+          <select id="insights-store" class="input input-sm"></select>
+        </div>
+        <div class="field" id="insights-sector-wrap">
+          <label for="insights-sector" class="field-label">Setor</label>
+          <select id="insights-sector" class="input input-sm"></select>
+        </div>
+        <button id="insights-clear" class="btn btn-ghost btn-sm" type="button">Limpar filtros</button>
+      </div>
+    </div>
+    <div id="insights-status" aria-live="polite"></div>
+    <div id="insights-content" hidden>
+      <div id="insights-kpis" class="kpi-grid"></div>
+      <div id="insights-charts" class="viz-grid"></div>
+    </div>
   </section>
 </section>
 
@@ -1627,6 +1854,9 @@ window.App = (function () {
   var CONNECTORS = ['de', 'da', 'das', 'do', 'dos', 'e'];
 
   var fmt = {
+    monthNames: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
+      'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
+
     /** 'yyyy-MM-dd[THH:mm:ss]' -> 'dd/MM/yyyy' (ou 'dd/MM' com withYear = false). */
     date: function (iso, withYear) {
       var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
@@ -2028,6 +2258,7 @@ window.App = (function () {
     App.manager.reset();
     App.panel.reset();
     App.members.reset();
+    App.insights.reset();
     ui.clearAlert('dashboard-alert');
     App.sidebar.setOpen(false);
     setTopbarLoggedIn(false);
@@ -2316,10 +2547,12 @@ window.App = (function () {
     ui.selectTab(dom.byId('manager-tabs'), name);
     Object.keys(PANELS).forEach(function (tab) { dom.setVisible(PANELS[tab], tab === name); });
     updateActionbar();
-    // Corpo de membros tem o próprio botão de atualizar.
-    dom.setVisible('manager-refresh', name !== 'members');
+    // Corpo de membros e Indicadores têm o próprio botão de atualizar.
+    dom.setVisible('manager-refresh', name !== 'members' && name !== 'insights');
     if (name === 'members') App.members.show();
     else App.members.hide();
+    if (name === 'insights') App.insights.show();
+    else App.insights.hide();
   }
 
   App.manager = {
@@ -2363,8 +2596,7 @@ window.App = (function () {
   };
   // Ordenação não esconde registros: não entra na contagem de filtros ativos.
   var SORT_FIELDS = ['filter-sort', 'filter-direction'];
-  var MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
-    'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var MONTHS = fmt.monthNames;
 
   var state = newState();
 
@@ -2703,11 +2935,13 @@ window.App = (function () {
     dom.setVisible('panel-records', isRecords);
     dom.setVisible('panel-signups', name === 'signups');
     dom.setVisible('panel-export', isRecords && !!state.context.canExport);
-    // Corpo de membros tem o próprio botão de atualizar.
-    dom.setVisible('panel-refresh', name !== 'members');
+    // Corpo de membros e Indicadores têm o próprio botão de atualizar.
+    dom.setVisible('panel-refresh', name !== 'members' && name !== 'insights');
 
     if (name === 'members') App.members.show();
     else App.members.hide();
+    if (name === 'insights') App.insights.show();
+    else App.insights.hide();
     if (name === 'signups') App.signupAdmin.load();
     if (isRecords) render();
   }
@@ -3772,6 +4006,1150 @@ window.App = (function () {
 
   <script>
 /* ===========================================================================
+ * JsCharts.html — Gráficos em HTML/SVG, sem biblioteca externa (App.charts).
+ * Só desenham o que recebem: regra de negócio fica em quem chama (JsInsights).
+ * As cores vêm das classes mark-* (Styles.html), então os dois temas
+ * funcionam sozinhos. Toda marca com data-tip mostra a dica ao passar o
+ * mouse ou ao receber o foco do teclado (bindTips no contêiner).
+ * =========================================================================== */
+(function (App) {
+  'use strict';
+  var dom = App.dom;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var WEEKDAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+
+  var INTEGER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+  var ONE_DECIMAL = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  var COMPACT = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+
+  function isNumber(value) { return typeof value === 'number' && !isNaN(value); }
+  function clamp(value, min, max) { return isNumber(value) ? Math.min(max, Math.max(min, value)) : min; }
+
+  /* ---------------- Formatação dos números ---------------- */
+  var format = {
+    int: function (n) { return INTEGER.format(n || 0); },
+    compact: function (n) { return COMPACT.format(n || 0); },
+    pct: function (value) { return isNumber(value) ? ONE_DECIMAL.format(value) + '%' : '—'; },
+    /** Horas -> '45 min', '6,5 h' ou '2 d 4 h'. */
+    hours: function (hours) {
+      if (!isNumber(hours)) return '—';
+      if (hours < 1) return Math.round(hours * 60) + ' min';
+      if (hours < 48) return ONE_DECIMAL.format(hours) + ' h';
+      var total = Math.round(hours);
+      var rest = total % 24;
+      return Math.floor(total / 24) + ' d' + (rest ? ' ' + rest + ' h' : '');
+    }
+  };
+
+  /** 'good' (meta atingida), 'warn' (atenção), 'bad' (abaixo) ou 'none' (sem dado). */
+  function statusOf(value, goal, warn) {
+    if (!isNumber(value)) return 'none';
+    return value >= goal ? 'good' : value >= warn ? 'warn' : 'bad';
+  }
+
+  function svg(tag, attrs, children) {
+    var node = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (key) {
+      if (attrs[key] !== undefined && attrs[key] !== null && attrs[key] !== false) node.setAttribute(key, attrs[key]);
+    });
+    [].concat(children || []).forEach(function (child) {
+      if (child) node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+
+  /* ---------------- Dica flutuante (uma só na página) ---------------- */
+  var tipNode = null;
+
+  function showTip(target, x, y) {
+    if (!tipNode) {
+      tipNode = dom.el('div', { className: 'chart-tip', role: 'tooltip', hidden: true });
+      document.body.appendChild(tipNode);
+      window.addEventListener('scroll', hideTip, true);
+    }
+    tipNode.textContent = target.getAttribute('data-tip');
+    tipNode.hidden = false;
+    var width = tipNode.offsetWidth;
+    var height = tipNode.offsetHeight;
+    var top = y - height - 12;
+    tipNode.style.left = Math.min(Math.max(8, x - width / 2), window.innerWidth - width - 8) + 'px';
+    tipNode.style.top = (top < 8 ? y + 18 : top) + 'px';
+  }
+
+  function hideTip() {
+    if (tipNode) tipNode.hidden = true;
+  }
+
+  /** Liga as dicas de todas as marcas [data-tip] do contêiner (uma vez só). */
+  function bindTips(container) {
+    if (container.dataset.tipsBound) return;
+    container.dataset.tipsBound = '1';
+    var tipTarget = function (event) {
+      var target = event.target.closest && event.target.closest('[data-tip]');
+      return target && container.contains(target) ? target : null;
+    };
+    container.addEventListener('mousemove', function (event) {
+      var target = tipTarget(event);
+      if (target) showTip(target, event.clientX, event.clientY);
+      else hideTip();
+    });
+    container.addEventListener('mouseleave', hideTip);
+    container.addEventListener('focusin', function (event) {
+      var target = tipTarget(event);
+      if (!target) return;
+      var rect = target.getBoundingClientRect();
+      showTip(target, rect.left + rect.width / 2, rect.top);
+    });
+    container.addEventListener('focusout', hideTip);
+  }
+
+  /* ---------------- Peças comuns ---------------- */
+  function empty(container, text) {
+    dom.clear(container).appendChild(dom.el('p', { className: 'viz-empty', text: text || 'Sem dados para os filtros escolhidos.' }));
+  }
+
+  /** items: [{ label, mark }]; item sem mark (ou com dashed) explica a linha tracejada da meta. */
+  function legend(items) {
+    return dom.el('ul', { className: 'viz-legend' }, items.map(function (item) {
+      var swatch = item.dashed
+        ? dom.el('span', { className: 'viz-swatch-dashed', 'aria-hidden': 'true' })
+        : item.mark ? dom.el('span', { className: 'viz-swatch mark-' + item.mark, 'aria-hidden': 'true' }) : null;
+      return dom.el('li', null, [swatch, item.label]);
+    }));
+  }
+
+  /** Item clicável (filtra) ou só focável (mostra a dica). */
+  function markItem(tag, className, row, onSelect, children) {
+    if (onSelect) {
+      return dom.el('button', {
+        className: className, type: 'button', 'data-tip': row.tip, 'aria-pressed': String(!!row.selected),
+        onclick: function () { onSelect(row.key); }
+      }, children);
+    }
+    return dom.el(tag, { className: className, 'data-tip': row.tip, tabindex: '0' }, children);
+  }
+
+  function dimClass(rows) {
+    var anySelected = rows.some(function (row) { return row.selected; });
+    return function (row) { return anySelected && !row.selected ? ' is-dimmed' : ''; };
+  }
+
+  /* ---------------- Barras horizontais de percentual (0–100) ----------------
+   * rows: [{ key, label, value, mark, tip, selected }]
+   * opts: { goal, onSelect(key) }
+   */
+  function hbars(container, rows, opts) {
+    var o = opts || {};
+    var dim = dimClass(rows);
+    var list = dom.el('div', { className: 'hbars' });
+    rows.forEach(function (row) {
+      list.appendChild(markItem('div', 'hbar' + dim(row), row, o.onSelect, [
+        dom.el('span', { className: 'hbar-label', text: row.label, title: row.label }),
+        dom.el('span', { className: 'hbar-track', 'aria-hidden': 'true' }, [
+          dom.el('span', { className: 'hbar-fill mark-' + row.mark, style: 'width:' + clamp(row.value, 0, 100) + '%' }),
+          o.goal ? dom.el('span', { className: 'hbar-goal', style: 'left:' + o.goal + '%' }) : null
+        ]),
+        dom.el('span', { className: 'hbar-value', text: format.pct(row.value) })
+      ]));
+    });
+    dom.clear(container).appendChild(list);
+  }
+
+  /* ---------------- Colunas (simples ou empilhadas) ----------------
+   * rows: [{ key, label, segments: [{ value, mark }], total, valueText, tip, selected }]
+   * opts: { max, goal (na escala de max), onSelect(key) }
+   */
+  function columns(container, rows, opts) {
+    var o = opts || {};
+    var max = o.max || Math.max.apply(null, rows.map(function (row) { return row.total || 0; }).concat([1]));
+    var dim = dimClass(rows);
+    // Altura dentro da área das colunas (entre o rótulo de baixo e a folga do valor em cima).
+    var level = function (fraction, extra) {
+      return 'calc(var(--col-label) + (100% - var(--col-label) - var(--col-top)) * ' + fraction.toFixed(4) + (extra ? ' + ' + extra : '') + ')';
+    };
+    var plot = dom.el('div', { className: 'cols' });
+    rows.forEach(function (row) {
+      var fraction = clamp((row.total || 0) / max, 0, 1);
+      var stack = dom.el('span', { className: 'col-stack', style: 'height:' + (fraction * 100).toFixed(2) + '%' },
+        row.segments.filter(function (segment) { return segment.value > 0; }).map(function (segment) {
+          return dom.el('span', { className: 'col-seg mark-' + segment.mark, style: 'flex:' + segment.value + ' 1 0' });
+        }));
+      plot.appendChild(markItem('div', 'vcol' + dim(row), row, o.onSelect, [
+        dom.el('span', { className: 'col-area', 'aria-hidden': 'true' }, [stack]),
+        dom.el('span', { className: 'col-value', style: 'bottom:' + level(fraction, '2px'), text: row.valueText }),
+        dom.el('span', { className: 'col-label', text: row.label })
+      ]));
+    });
+    if (isNumber(o.goal)) {
+      plot.appendChild(dom.el('span', { className: 'cols-goal', style: 'bottom:' + level(clamp(o.goal / max, 0, 1)), 'aria-hidden': 'true' }));
+    }
+    dom.clear(container).appendChild(plot);
+  }
+
+  /* ---------------- Linha com pontos ----------------
+   * Desenhada na largura atual do contêiner (quem chama redesenha ao redimensionar).
+   * points: [{ key, label, value|null, tip, selected }]
+   * opts: { min, max, goal, goalText, valueFormat(v), tickFormat(v), onSelect(key), height }
+   */
+  function niceStep(raw) {
+    var power = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var n = raw / power;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * power;
+  }
+
+  function niceScale(min, max) {
+    if (!(max > min)) max = min + 1;
+    var step = niceStep((max - min) / 4);
+    var low = Math.floor(min / step) * step;
+    var high = Math.ceil(max / step) * step;
+    var ticks = [];
+    for (var value = low; value <= high + step / 2; value += step) ticks.push(Math.round(value * 1000) / 1000);
+    return { min: low, max: high, ticks: ticks };
+  }
+
+  function line(container, points, opts) {
+    var o = opts || {};
+    var values = points.map(function (p) { return p.value; }).filter(isNumber);
+    if (!values.length) return empty(container);
+
+    var width = Math.max(container.clientWidth || 0, 260);
+    var height = o.height || 230;
+    var pad = { top: 22, right: 12, bottom: 26, left: 48 };
+    var plotW = width - pad.left - pad.right;
+    var plotH = height - pad.top - pad.bottom;
+    var scale = niceScale(isNumber(o.min) ? o.min : Math.min.apply(null, values),
+      isNumber(o.max) ? o.max : Math.max.apply(null, values));
+    var x = function (i) { return pad.left + plotW * (i + 0.5) / points.length; };
+    var y = function (v) { return pad.top + plotH * (1 - (v - scale.min) / (scale.max - scale.min)); };
+    var valueFormat = o.valueFormat || format.int;
+    var tickFormat = o.tickFormat || valueFormat;
+
+    var nodes = [];
+    scale.ticks.forEach(function (tick) {
+      nodes.push(svg('line', { class: 'grid', x1: pad.left, x2: width - pad.right, y1: y(tick), y2: y(tick) }));
+      nodes.push(svg('text', { x: pad.left - 8, y: y(tick) + 4, 'text-anchor': 'end' }, tickFormat(tick)));
+    });
+
+    // Faixas de toque: maiores que o ponto, para a dica aparecer fácil (também no celular).
+    points.forEach(function (point, i) {
+      nodes.push(svg('rect', {
+        class: 'hit' + (point.selected ? ' is-selected' : ''), x: pad.left + plotW * i / points.length, y: pad.top,
+        width: plotW / points.length, height: plotH, rx: 4, tabindex: 0, 'data-tip': point.tip, 'aria-label': point.tip,
+        role: o.onSelect ? 'button' : null
+      }));
+      nodes.push(svg('text', { x: x(i), y: height - 6, 'text-anchor': 'middle', class: point.selected ? 'is-strong' : null }, point.label));
+    });
+
+    if (isNumber(o.goal) && o.goal >= scale.min && o.goal <= scale.max) {
+      nodes.push(svg('line', { class: 'goal', x1: pad.left, x2: width - pad.right, y1: y(o.goal), y2: y(o.goal) }));
+      // Rótulo da meta à esquerda: à direita ele cobriria o valor do último ponto.
+      nodes.push(svg('text', { x: pad.left + 4, y: y(o.goal) - 5, 'text-anchor': 'start' }, o.goalText || ''));
+    }
+
+    // Linha interrompida onde não há valor (mês sem apuração).
+    var path = '';
+    var drawing = false;
+    points.forEach(function (point, i) {
+      if (!isNumber(point.value)) { drawing = false; return; }
+      path += (drawing ? ' L' : ' M') + x(i).toFixed(1) + ' ' + y(point.value).toFixed(1);
+      drawing = true;
+    });
+    nodes.push(svg('path', { class: 'path', d: path.trim() }));
+
+    // Rótulo direto só no último ponto e no escolhido: o resto fica na dica.
+    var lastIndex = -1;
+    points.forEach(function (point, i) { if (isNumber(point.value)) lastIndex = i; });
+    points.forEach(function (point, i) {
+      if (!isNumber(point.value)) return;
+      nodes.push(svg('circle', { class: 'dot', cx: x(i), cy: y(point.value), r: point.selected ? 6 : 4.5 }));
+      if (point.selected || i === lastIndex) {
+        nodes.push(svg('text', { x: x(i), y: y(point.value) - 10, 'text-anchor': 'middle', class: 'is-strong' }, valueFormat(point.value)));
+      }
+    });
+
+    var chart = svg('svg', { class: 'viz-line', width: width, height: height, viewBox: '0 0 ' + width + ' ' + height }, nodes);
+    if (o.onSelect) {
+      chart.addEventListener('click', function (event) {
+        var hit = event.target.closest('.hit');
+        if (hit) o.onSelect(points[Array.prototype.indexOf.call(chart.querySelectorAll('.hit'), hit)].key);
+      });
+      chart.addEventListener('keydown', function (event) {
+        if ((event.key === 'Enter' || event.key === ' ') && event.target.classList.contains('hit')) {
+          event.preventDefault();
+          event.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        }
+      });
+    }
+    dom.clear(container).appendChild(chart);
+  }
+
+  /* ---------------- Medidor (percentual geral) ----------------
+   * opts: { goal, mark, statusText, caption }
+   */
+  function gauge(container, value, opts) {
+    var o = opts || {};
+    var cx = 120, cy = 112, radius = 92;
+    var point = function (fraction, r) {
+      var angle = Math.PI * (1 - fraction);
+      return (cx + r * Math.cos(angle)).toFixed(2) + ' ' + (cy - r * Math.sin(angle)).toFixed(2);
+    };
+    var arc = function (to) { return 'M' + point(0, radius) + ' A' + radius + ' ' + radius + ' 0 0 1 ' + point(to, radius); };
+    var fraction = clamp(value, 0, 100) / 100;
+
+    var nodes = [svg('path', { class: 'track', d: arc(1) })];
+    if (fraction > 0) nodes.push(svg('path', { class: 'value', d: arc(fraction) }));
+    if (isNumber(o.goal)) {
+      var goal = clamp(o.goal, 0, 100) / 100;
+      nodes.push(svg('path', { class: 'goal', d: 'M' + point(goal, radius - 13) + ' L' + point(goal, radius + 13) }));
+    }
+    nodes.push(svg('text', { class: 'number', x: cx, y: cy - 12, 'text-anchor': 'middle' }, format.pct(value)));
+    nodes.push(svg('text', { class: 'scale', x: cx - radius, y: cy + 20, 'text-anchor': 'middle' }, '0%'));
+    nodes.push(svg('text', { class: 'scale', x: cx + radius, y: cy + 20, 'text-anchor': 'middle' }, '100%'));
+
+    dom.clear(container).appendChild(dom.el('div', { className: 'gauge' }, [
+      svg('svg', { viewBox: '0 0 240 138', class: 'mark-' + (o.mark || 'none'), role: 'img',
+        'aria-label': format.pct(value) + (o.statusText ? ' — ' + o.statusText : '') }, nodes),
+      o.statusText ? dom.el('span', { className: 'status-label mark-' + o.mark, text: o.statusText }) : null,
+      o.caption ? dom.el('span', { className: 'text-muted text-sm', text: o.caption }) : null
+    ]));
+  }
+
+  /* ---------------- Calendário de calor de um mês ----------------
+   * cells: [{ day, mark, valueText, tip }] do dia 1 ao último; firstWeekday: 1 (seg) a 7 (dom).
+   */
+  function heatCalendar(container, cells, firstWeekday) {
+    var grid = dom.el('div', { className: 'heat' }, WEEKDAYS.map(function (name) {
+      return dom.el('span', { className: 'heat-head', text: name });
+    }));
+    for (var i = 1; i < firstWeekday; i++) grid.appendChild(dom.el('span', { className: 'heat-cell is-blank', 'aria-hidden': 'true' }));
+    cells.forEach(function (cell) {
+      grid.appendChild(dom.el('span', { className: 'heat-cell mark-' + cell.mark, 'data-tip': cell.tip, tabindex: '0', 'aria-label': cell.tip }, [
+        dom.el('span', { className: 'heat-day', text: String(cell.day) }),
+        dom.el('span', { className: 'heat-value', text: cell.valueText || '' })
+      ]));
+    });
+    dom.clear(container).appendChild(grid);
+  }
+
+  /* ---------------- Barra segmentada (parte de um todo) ----------------
+   * segments: [{ label, value, mark, tip }]
+   */
+  function segmented(container, segments) {
+    var total = segments.reduce(function (sum, segment) { return sum + (segment.value || 0); }, 0);
+    if (!total) return empty(container);
+    var share = function (value) { return format.pct(100 * value / total); };
+    dom.clear(container).appendChild(dom.el('div', null, [
+      dom.el('div', { className: 'segbar' }, segments.filter(function (s) { return s.value > 0; }).map(function (segment) {
+        return dom.el('span', { className: 'segbar-seg mark-' + segment.mark, style: 'flex:' + segment.value + ' 1 0',
+          'data-tip': segment.tip || (segment.label + ': ' + format.int(segment.value) + ' (' + share(segment.value) + ')'), tabindex: '0' });
+      })),
+      dom.el('ul', { className: 'seg-list' }, segments.map(function (segment) {
+        return dom.el('li', null, [
+          dom.el('span', { className: 'viz-swatch mark-' + segment.mark, 'aria-hidden': 'true' }),
+          dom.el('span', { text: segment.label }),
+          dom.el('span', { className: 'num', text: format.int(segment.value) }),
+          dom.el('span', { className: 'pct', text: share(segment.value) })
+        ]);
+      }))
+    ]));
+  }
+
+  /* ---------------- Tabela (alternativa acessível a cada gráfico) ----------------
+   * def: { columns: [{ label, num }], rows: [[valores já formatados]] }
+   */
+  function table(container, def) {
+    if (!def || !def.rows.length) return empty(container);
+    var head = dom.el('tr', null, def.columns.map(function (column) {
+      return dom.el('th', { scope: 'col', className: column.num ? 'num' : '', text: column.label });
+    }));
+    var body = def.rows.map(function (row) {
+      return dom.el('tr', null, row.map(function (cell, i) {
+        return dom.el('td', { className: def.columns[i].num ? 'num' : '', text: String(cell) });
+      }));
+    });
+    dom.clear(container).appendChild(dom.el('div', { className: 'viz-table-wrap' }, [
+      dom.el('table', { className: 'viz-table' }, [dom.el('thead', null, [head]), dom.el('tbody', null, body)])
+    ]));
+  }
+
+  App.charts = {
+    format: format,
+    statusOf: statusOf,
+    bindTips: bindTips,
+    hideTip: hideTip,
+    empty: empty,
+    legend: legend,
+    hbars: hbars,
+    columns: columns,
+    line: line,
+    gauge: gauge,
+    heatCalendar: heatCalendar,
+    segmented: segmented,
+    table: table
+  };
+})(window.App);
+</script>
+
+  <script>
+/* ===========================================================================
+ * JsInsights.html — Aba "Indicadores" (usada pelos dois perfis).
+ * O servidor manda o ano já resumido em fatos (dia × loja × setor →
+ * contagens), só no recorte do cargo (InsightsService.gs). Aqui ficam os
+ * filtros e os cálculos de cada gráfico, sem nova chamada ao servidor.
+ *
+ *   verificações previstas = dias apurados × lojas × setores do recorte
+ *   % de registros         = 1 − ausências ÷ verificações previstas
+ *
+ * Os gráficos por loja, setor, regional e mês ignoram o próprio filtro e
+ * destacam o item escolhido; clicar numa barra filtra a tela toda.
+ * =========================================================================== */
+(function (App) {
+  'use strict';
+  var dom = App.dom, ui = App.ui, fmt = App.fmt, charts = App.charts, format = App.charts.format;
+
+  var DIMENSIONS = ['day', 'store', 'sector'];
+  var FILTER_IDS = { month: 'insights-month', region: 'insights-region', store: 'insights-store', sector: 'insights-sector' };
+  var WEEKDAY_NAMES = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+  var STATUS_TEXT = { good: 'Na meta', warn: 'Atenção', bad: 'Abaixo da meta', none: 'Sem dados' };
+  var RESIZE_DELAY_MS = 150;
+
+  var state = newState();
+
+  function newState() {
+    return {
+      data: null, prep: null, year: 0, loaded: false, visible: false, requestId: 0,
+      filters: { month: '', region: '', store: '', sector: '' },
+      tableView: {}, cards: null, width: 0, resizeTimer: 0
+    };
+  }
+
+  /* =======================================================================
+   * PREPARO DOS DADOS (uma vez por carga)
+   * ===================================================================== */
+  function isoWeekday(iso) {
+    var day = new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)))).getUTCDay();
+    return day || 7;
+  }
+
+  function prepare(data) {
+    var col = {};
+    data.fields.forEach(function (name, position) { col[name] = position; });
+    var regions = {};
+    data.stores.forEach(function (store) {
+      if (store.regionId && !regions[store.regionId]) {
+        regions[store.regionId] = { id: store.regionId, name: store.region || ('Regional ' + store.regionId) };
+      }
+    });
+    var processes = {};
+    data.sectors.forEach(function (sector) { processes[fmt.key(sector.process)] = true; });
+    return {
+      col: col,
+      metrics: data.fields.filter(function (name) { return DIMENSIONS.indexOf(name) === -1; }),
+      days: data.days.map(function (iso) {
+        return { iso: iso, month: Number(iso.slice(5, 7)), day: Number(iso.slice(8, 10)), weekday: isoWeekday(iso) };
+      }),
+      regions: Object.keys(regions).map(function (id) { return regions[id]; })
+        .sort(function (a, b) { return fmt.compareText(a.name, b.name); }),
+      // Com um só processo, o nome dele não precisa aparecer em cada setor.
+      showProcess: Object.keys(processes).length > 1
+    };
+  }
+
+  function storeLabel(store) { return store.id + '. ' + store.name; }
+
+  function sectorLabel(sector) {
+    return state.prep.showProcess ? sector.process + ' · ' + sector.sector : sector.sector;
+  }
+
+  function monthLabel(month, short) {
+    var name = fmt.monthNames[month - 1] || '';
+    return short ? name.slice(0, 3) : name;
+  }
+
+  /* =======================================================================
+   * CÁLCULOS
+   * ===================================================================== */
+
+  /**
+   * Lojas, setores e dias do recorte filtrado. `ignore` (opcional) deixa de
+   * aplicar um filtro: o gráfico daquela dimensão mostra todos os itens.
+   */
+  function scope(ignore) {
+    var f = state.filters;
+    var stores = state.data.stores.map(function (store) {
+      return (ignore === 'region' || !f.region || store.regionId === f.region) &&
+        (ignore === 'store' || !f.store || store.id === f.store);
+    });
+    var sectors = state.data.sectors.map(function (sector, position) {
+      return ignore === 'sector' || !f.sector || String(position) === f.sector;
+    });
+    var days = state.prep.days.map(function (day) {
+      return ignore === 'month' || !f.month || String(day.month) === f.month;
+    });
+    var count = function (flags) { return flags.filter(Boolean).length; };
+    return { stores: stores, sectors: sectors, days: days, storeCount: count(stores), sectorCount: count(sectors), dayCount: count(days) };
+  }
+
+  function emptyTotals() {
+    var totals = {};
+    state.prep.metrics.forEach(function (name) { totals[name] = 0; });
+    return totals;
+  }
+
+  /** Soma os fatos do recorte, agrupados por keyOf(fato) ou todos juntos ('all'). */
+  function collect(sc, keyOf) {
+    var col = state.prep.col;
+    var metrics = state.prep.metrics;
+    var groups = {};
+    state.data.facts.forEach(function (fact) {
+      if (!sc.days[fact[col.day]] || !sc.stores[fact[col.store]] || !sc.sectors[fact[col.sector]]) return;
+      var key = keyOf ? keyOf(fact) : 'all';
+      var totals = groups[key] || (groups[key] = emptyTotals());
+      metrics.forEach(function (name) { totals[name] += fact[col[name]] || 0; });
+    });
+    return groups;
+  }
+
+  function percent(absences, expected) {
+    return expected > 0 ? Math.max(0, 100 * (1 - absences / expected)) : null;
+  }
+
+  function share(part, whole) {
+    return whole > 0 ? 100 * part / whole : null;
+  }
+
+  function average(sum, count) {
+    return count > 0 ? sum / count : null;
+  }
+
+  function percentTip(title, absences, expected) {
+    return title + '\nRegistros: ' + format.pct(percent(absences, expected)) +
+      '\nVerificações previstas: ' + format.int(expected) + '\nAusências: ' + format.int(absences);
+  }
+
+  /** Linha de um gráfico de percentual (barra ou coluna). */
+  function percentRow(model, key, label, totals, expected, selected) {
+    var absences = (totals && totals.absences) || 0;
+    var value = percent(absences, expected);
+    return {
+      key: key, label: label, value: value, mark: model.mark(value), selected: selected,
+      absences: absences, expected: expected, tip: percentTip(label, absences, expected)
+    };
+  }
+
+  function byValueDesc(a, b) {
+    if (a.value === null || b.value === null) return a.value === null ? (b.value === null ? 0 : 1) : -1;
+    return b.value - a.value || fmt.compareText(a.label, b.label);
+  }
+
+  function percentTable(label, rows) {
+    return {
+      columns: [{ label: label }, { label: '% registros', num: true }, { label: 'Previstas', num: true }, { label: 'Ausências', num: true }],
+      rows: rows.map(function (row) { return [row.label, format.pct(row.value), format.int(row.expected), format.int(row.absences)]; })
+    };
+  }
+
+  /** Totais do recorte + contas por mês (usadas por três cartões). */
+  function buildModel() {
+    var data = state.data;
+    var base = scope(null);
+    var totals = collect(base).all || emptyTotals();
+    var expected = base.dayCount * base.storeCount * base.sectorCount;
+    var model = {
+      goal: data.goalPercent,
+      warn: data.warnPercent,
+      mark: function (value) { return charts.statusOf(value, data.goalPercent, data.warnPercent); },
+      base: base,
+      totals: totals,
+      expected: expected,
+      registered: Math.max(0, expected - totals.absences),
+      pct: percent(totals.absences, expected)
+    };
+    model.months = buildMonths(model);
+    return model;
+  }
+
+  /** Meses do primeiro ao último com apuração (mês sem apuração no meio fica vazio). */
+  function buildMonths(model) {
+    var sc = scope('month');
+    var days = state.prep.days;
+    var groups = collect(sc, function (fact) { return days[fact[state.prep.col.day]].month; });
+    var daysPerMonth = {};
+    days.forEach(function (day) { daysPerMonth[day.month] = (daysPerMonth[day.month] || 0) + 1; });
+    var monthNumbers = Object.keys(daysPerMonth).map(Number);
+    if (!monthNumbers.length) return [];
+
+    var rows = [];
+    for (var month = Math.min.apply(null, monthNumbers); month <= Math.max.apply(null, monthNumbers); month++) {
+      var expected = (daysPerMonth[month] || 0) * sc.storeCount * sc.sectorCount;
+      var totals = groups[month] || emptyTotals();
+      var row = percentRow(model, String(month), monthLabel(month), totals, expected, state.filters.month === String(month));
+      row.totals = totals;
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  /* =======================================================================
+   * CARTÕES (cada um devolve { draw(corpo), table } a partir do modelo)
+   * ===================================================================== */
+  function statusLegend(model) {
+    return charts.legend([
+      { mark: 'good', label: 'Na meta (≥ ' + model.goal + '%)' },
+      { mark: 'warn', label: 'Atenção (' + model.warn + '% a ' + model.goal + '%)' },
+      { mark: 'bad', label: 'Abaixo (< ' + model.warn + '%)' },
+      { dashed: true, label: 'Meta' }
+    ]);
+  }
+
+  /** Barras horizontais de percentual com legenda de status (loja, setor, regional). */
+  function barsView(model, rows, dimension, label) {
+    rows.sort(byValueDesc);
+    return {
+      draw: function (body) {
+        charts.hbars(body, rows, { goal: model.goal, onSelect: function (key) { toggleFilter(dimension, key); } });
+        body.appendChild(statusLegend(model));
+      },
+      table: percentTable(label, rows)
+    };
+  }
+
+  function buildStores(model) {
+    var sc = scope('store');
+    var groups = collect(sc, function (fact) { return fact[state.prep.col.store]; });
+    var expected = sc.dayCount * sc.sectorCount;
+    var rows = [];
+    state.data.stores.forEach(function (store, position) {
+      if (sc.stores[position]) rows.push(percentRow(model, store.id, storeLabel(store), groups[position], expected, state.filters.store === store.id));
+    });
+    return barsView(model, rows, 'store', 'Loja');
+  }
+
+  function buildSectors(model) {
+    var sc = scope('sector');
+    var groups = collect(sc, function (fact) { return fact[state.prep.col.sector]; });
+    var expected = sc.dayCount * sc.storeCount;
+    var rows = state.data.sectors.map(function (sector, position) {
+      return percentRow(model, String(position), sectorLabel(sector), groups[position], expected, state.filters.sector === String(position));
+    });
+    return barsView(model, rows, 'sector', 'Setor');
+  }
+
+  function buildRegions(model) {
+    var sc = scope('region');
+    var stores = state.data.stores;
+    var groups = collect(sc, function (fact) { return stores[fact[state.prep.col.store]].regionId; });
+    var storesPerRegion = {};
+    stores.forEach(function (store, position) {
+      if (sc.stores[position]) storesPerRegion[store.regionId] = (storesPerRegion[store.regionId] || 0) + 1;
+    });
+    var rows = state.prep.regions.filter(function (region) { return storesPerRegion[region.id]; }).map(function (region) {
+      var expected = sc.dayCount * storesPerRegion[region.id] * sc.sectorCount;
+      return percentRow(model, region.id, region.name, groups[region.id], expected, state.filters.region === region.id);
+    });
+    return barsView(model, rows, 'region', 'Regional');
+  }
+
+  function buildGauge(model) {
+    var status = model.mark(model.pct);
+    return {
+      draw: function (body) {
+        charts.gauge(body, model.pct, {
+          goal: model.goal, mark: status, statusText: STATUS_TEXT[status],
+          caption: format.int(model.registered) + ' de ' + format.int(model.expected) + ' verificações registradas · meta ' + model.goal + '%'
+        });
+      },
+      table: {
+        columns: [{ label: 'Indicador' }, { label: 'Valor', num: true }],
+        rows: [['% de registros', format.pct(model.pct)], ['Meta', model.goal + '%'],
+          ['Verificações previstas', format.int(model.expected)], ['Registradas', format.int(model.registered)],
+          ['Ausências', format.int(model.totals.absences)]]
+      }
+    };
+  }
+
+  function buildMonthlyPercent(model) {
+    var rows = model.months;
+    var values = rows.map(function (row) { return row.value; }).filter(function (v) { return v !== null; });
+    var min = Math.max(0, Math.floor(Math.min.apply(null, values.concat([model.goal])) - 5));
+    return {
+      draw: function (body) {
+        charts.line(body, rows.map(function (row) {
+          return { key: row.key, label: monthLabel(Number(row.key), true), value: row.value, tip: row.tip, selected: row.selected };
+        }), {
+          min: min, max: 100, goal: model.goal, goalText: 'Meta ' + model.goal + '%',
+          valueFormat: format.pct, tickFormat: function (v) { return v + '%'; },
+          onSelect: function (key) { toggleFilter('month', key); }
+        });
+      },
+      table: percentTable('Mês', rows)
+    };
+  }
+
+  function buildVolume(model) {
+    var rows = model.months.map(function (row) {
+      var registered = Math.max(0, row.expected - row.absences);
+      return {
+        key: row.key, label: monthLabel(Number(row.key), true), selected: row.selected, total: row.expected,
+        registered: registered, absences: row.absences, expected: row.expected,
+        segments: [{ value: registered, mark: 'series-1' }, { value: row.absences, mark: 'series-2' }],
+        valueText: row.expected ? format.compact(row.expected) : '',
+        tip: monthLabel(Number(row.key)) + '\nPrevistas: ' + format.int(row.expected) +
+          '\nRegistradas: ' + format.int(registered) + '\nAusências: ' + format.int(row.absences)
+      };
+    });
+    return {
+      draw: function (body) {
+        charts.columns(body, rows, { onSelect: function (key) { toggleFilter('month', key); } });
+        body.appendChild(charts.legend([{ mark: 'series-1', label: 'Registradas' }, { mark: 'series-2', label: 'Ausências' }]));
+      },
+      table: {
+        columns: [{ label: 'Mês' }, { label: 'Previstas', num: true }, { label: 'Registradas', num: true }, { label: 'Ausências', num: true }],
+        rows: rows.map(function (row) {
+          return [monthLabel(Number(row.key)), format.int(row.expected), format.int(row.registered), format.int(row.absences)];
+        })
+      }
+    };
+  }
+
+  function buildWeekdays(model) {
+    var sc = model.base;
+    var days = state.prep.days;
+    var groups = collect(sc, function (fact) { return days[fact[state.prep.col.day]].weekday; });
+    var daysPerWeekday = {};
+    days.forEach(function (day, position) {
+      if (sc.days[position]) daysPerWeekday[day.weekday] = (daysPerWeekday[day.weekday] || 0) + 1;
+    });
+    var rows = [];
+    for (var weekday = 1; weekday <= 7; weekday++) {
+      if (!daysPerWeekday[weekday]) continue;
+      var row = percentRow(model, String(weekday), WEEKDAY_NAMES[weekday - 1], groups[weekday],
+        daysPerWeekday[weekday] * sc.storeCount * sc.sectorCount, false);
+      row.total = row.value || 0;
+      row.segments = [{ value: row.total, mark: row.mark }];
+      row.valueText = format.pct(row.value);
+      rows.push(row);
+    }
+    return {
+      draw: function (body) {
+        charts.columns(body, rows.map(function (row) { return Object.assign({}, row, { label: row.label.slice(0, 3) }); }),
+          { max: 100, goal: model.goal });
+        body.appendChild(statusLegend(model));
+      },
+      table: percentTable('Dia da semana', rows)
+    };
+  }
+
+  /** Mês do filtro ou, sem filtro, o último mês com apuração. */
+  function calendarMonth() {
+    if (state.filters.month) return Number(state.filters.month);
+    var days = state.prep.days;
+    return days.length ? days[days.length - 1].month : 0;
+  }
+
+  function buildCalendar(model) {
+    var month = calendarMonth();
+    var sc = scope('month');
+    var days = state.prep.days;
+    sc.days = days.map(function (day) { return day.month === month; });
+    var groups = collect(sc, function (fact) { return fact[state.prep.col.day]; });
+    var positionByDay = {};
+    days.forEach(function (day, position) { if (day.month === month) positionByDay[day.day] = position; });
+
+    var year = state.data.year;
+    var lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    var expected = sc.storeCount * sc.sectorCount;
+    var cells = [];
+    var rows = [];
+    for (var day = 1; day <= lastDay; day++) {
+      var title = String(day).padStart(2, '0') + '/' + String(month).padStart(2, '0') + ' (' + WEEKDAY_NAMES[isoWeekday(year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0')) - 1] + ')';
+      var position = positionByDay[day];
+      if (position === undefined) {
+        cells.push({ day: day, mark: 'none', valueText: '', tip: title + '\nSem apuração' });
+        continue;
+      }
+      var row = percentRow(model, String(position), title, groups[position], expected, false);
+      cells.push({ day: day, mark: row.mark, valueText: format.pct(row.value).replace(',0%', '%'), tip: row.tip });
+      rows.push(row);
+    }
+    var firstWeekday = isoWeekday(year + '-' + String(month).padStart(2, '0') + '-01');
+    return {
+      subtitle: month ? 'Mês: ' + monthLabel(month) + (state.filters.month ? '' : ' (último com apuração)') : '',
+      draw: function (body) {
+        charts.heatCalendar(body, cells, firstWeekday);
+        body.appendChild(charts.legend([
+          { mark: 'good', label: 'Na meta' }, { mark: 'warn', label: 'Atenção' },
+          { mark: 'bad', label: 'Abaixo' }, { mark: 'none', label: 'Sem apuração' }
+        ]));
+      },
+      table: percentTable('Dia', rows)
+    };
+  }
+
+  function buildSituation(model) {
+    var t = model.totals;
+    var openUnanswered = t.openUnanswered;
+    var expiredUnanswered = Math.max(0, t.absences - t.answered - openUnanswered);
+    var segments = state.data.showReview ? [
+      { label: 'Justificadas e aceitas', value: t.accepted, mark: 'good' },
+      { label: 'Justificadas e recusadas', value: t.rejected, mark: 'bad' },
+      { label: 'Justificadas, sem avaliação', value: Math.max(0, t.answered - t.accepted - t.rejected), mark: 'warn' },
+      { label: 'Sem justificativa, no prazo', value: openUnanswered, mark: 'neutral' },
+      { label: 'Sem justificativa, prazo vencido', value: expiredUnanswered, mark: 'serious' }
+    ] : [
+      { label: 'Justificadas', value: t.answered, mark: 'good' },
+      { label: 'Sem justificativa, no prazo', value: openUnanswered, mark: 'neutral' },
+      { label: 'Sem justificativa, prazo vencido', value: expiredUnanswered, mark: 'serious' }
+    ];
+    return {
+      draw: function (body) { charts.segmented(body, segments); },
+      table: {
+        columns: [{ label: 'Situação' }, { label: 'Ausências', num: true }, { label: '% do total', num: true }],
+        rows: segments.map(function (s) { return [s.label, format.int(s.value), format.pct(share(s.value, t.absences))]; })
+      }
+    };
+  }
+
+  function bucketLabels() {
+    var limits = state.data.responseBuckets;
+    return limits.map(function (limit, i) {
+      return i === 0 ? 'até ' + limit + ' h' : limits[i - 1] + ' a ' + limit + ' h';
+    }).concat(['mais de ' + limits[limits.length - 1] + ' h']);
+  }
+
+  function buildResponseBuckets(model) {
+    var t = model.totals;
+    var labels = bucketLabels();
+    var marks = ['ramp-1', 'ramp-2', 'ramp-3', 'ramp-4'];
+    var rows = labels.map(function (label, i) {
+      var value = t['responseBucket' + i] || 0;
+      var pct = share(value, t.responseTimed);
+      return {
+        key: String(i), label: label, total: value, value: value,
+        segments: [{ value: value, mark: marks[Math.min(i, marks.length - 1)] }],
+        valueText: value ? format.int(value) : '',
+        tip: 'Justificadas em ' + label + '\n' + format.int(value) + ' (' + format.pct(pct) + ')', pct: pct
+      };
+    });
+    return {
+      draw: function (body) { charts.columns(body, rows); },
+      table: {
+        columns: [{ label: 'Tempo' }, { label: 'Justificativas', num: true }, { label: '% do total', num: true }],
+        rows: rows.map(function (row) { return [row.label, format.int(row.value), format.pct(row.pct)]; })
+      }
+    };
+  }
+
+  function buildResponseTrend(model) {
+    var rows = model.months.map(function (row) {
+      var hours = average(row.totals.responseHours, row.totals.responseTimed);
+      return {
+        key: row.key, label: monthLabel(Number(row.key), true), value: hours, selected: row.selected, count: row.totals.responseTimed,
+        tip: monthLabel(Number(row.key)) + '\nTempo médio: ' + format.hours(hours) + '\nJustificativas: ' + format.int(row.totals.responseTimed)
+      };
+    });
+    return {
+      draw: function (body) {
+        charts.line(body, rows, {
+          min: 0, valueFormat: format.hours, tickFormat: function (v) { return v + ' h'; },
+          onSelect: function (key) { toggleFilter('month', key); }
+        });
+      },
+      table: {
+        columns: [{ label: 'Mês' }, { label: 'Tempo médio', num: true }, { label: 'Justificativas', num: true }],
+        rows: rows.map(function (row) { return [monthLabel(Number(row.key)), format.hours(row.value), format.int(row.count)]; })
+      }
+    };
+  }
+
+  /** Ordem dos cartões na tela. `when` esconde o que não faz sentido no recorte (ex.: uma loja só). */
+  var CARDS = [
+    { id: 'stores', title: 'Percentual de registros por loja', build: buildStores,
+      when: function () { return state.data.stores.length > 1; } },
+    { id: 'monthly', title: 'Percentual de registros por mês', build: buildMonthlyPercent },
+    { id: 'gauge', title: 'Percentual de registros', subtitle: 'Verificações registradas ÷ previstas, com os filtros acima', build: buildGauge },
+    { id: 'calendar', title: 'Registros por dia', build: buildCalendar },
+    { id: 'volume', title: 'Verificações por mês', subtitle: 'Altura = verificações previstas', build: buildVolume },
+    { id: 'weekday', title: 'Percentual por dia da semana', build: buildWeekdays },
+    { id: 'sectors', title: 'Percentual de registros por setor', build: buildSectors,
+      when: function () { return state.data.sectors.length > 1; } },
+    { id: 'regions', title: 'Percentual de registros por regional', build: buildRegions,
+      when: function () { return state.prep.regions.length > 1; } },
+    { id: 'situation', title: 'Situação das ausências', subtitle: 'O que aconteceu com cada verificação não registrada', build: buildSituation },
+    { id: 'responseBuckets', title: 'Tempo até a justificativa', subtitle: 'Desde a geração do registro até a resposta do gestor', build: buildResponseBuckets },
+    { id: 'responseTrend', title: 'Tempo médio até a justificativa por mês', build: buildResponseTrend }
+  ];
+
+  /* =======================================================================
+   * DESENHO
+   * ===================================================================== */
+  function createCards() {
+    var container = dom.byId('insights-charts');
+    state.cards = {};
+    CARDS.forEach(function (def) {
+      var toggle = dom.el('button', { className: 'link text-sm', type: 'button', 'aria-pressed': 'false', text: 'Ver tabela',
+        onclick: function () {
+          state.tableView[def.id] = !state.tableView[def.id];
+          renderCard(def, buildModel());
+        } });
+      var subtitle = dom.el('p', { className: 'viz-card-sub' });
+      var body = dom.el('div', { className: 'viz-card-body' });
+      var root = dom.el('article', { className: 'viz-card', 'aria-label': def.title }, [
+        dom.el('header', { className: 'viz-card-head' }, [
+          dom.el('div', null, [dom.el('h3', { className: 'viz-card-title', text: def.title }), subtitle]),
+          toggle
+        ]),
+        body
+      ]);
+      state.cards[def.id] = { root: root, body: body, toggle: toggle, subtitle: subtitle };
+      container.appendChild(root);
+    });
+    charts.bindTips(container);
+  }
+
+  function renderCard(def, model) {
+    var card = state.cards[def.id];
+    var visible = !def.when || def.when();
+    dom.setVisible(card.root, visible);
+    if (!visible) return;
+    var view = def.build(model);
+    var asTable = !!state.tableView[def.id];
+    card.subtitle.textContent = view.subtitle || def.subtitle || '';
+    card.toggle.textContent = asTable ? 'Ver gráfico' : 'Ver tabela';
+    card.toggle.setAttribute('aria-pressed', String(asTable));
+    if (asTable) charts.table(card.body, view.table);
+    else view.draw(card.body);
+  }
+
+  function renderKpis(model) {
+    var t = model.totals;
+    var reviewed = t.accepted + t.rejected;
+    var tiles = [
+      { label: 'Verificações previstas', value: format.int(model.expected), sub: format.int(model.base.dayCount) + ' dia(s) apurado(s)' },
+      { label: 'Registradas', value: format.int(model.registered), sub: format.pct(model.pct) + ' do previsto' },
+      { label: 'Ausências', value: format.int(t.absences), sub: format.pct(share(t.absences, model.expected)) + ' do previsto' },
+      { label: 'Ausências justificadas', value: format.pct(share(t.answered, t.absences)), sub: format.int(t.answered) + ' de ' + format.int(t.absences) },
+      { label: 'Justificadas no prazo', value: format.pct(share(t.answeredOnTime, t.answered)), sub: format.int(t.answeredOnTime) + ' de ' + format.int(t.answered) },
+      { label: 'Tempo médio até justificar', value: format.hours(average(t.responseHours, t.responseTimed)), sub: 'desde a geração do registro' }
+    ];
+    if (state.data.showReview) {
+      tiles.push({ label: 'Justificativas aceitas', value: format.pct(share(t.accepted, reviewed)), sub: format.int(t.accepted) + ' de ' + format.int(reviewed) + ' avaliada(s)' });
+      tiles.push({ label: 'Tempo médio de avaliação', value: format.hours(average(t.reviewHours, t.reviewTimed)), sub: 'desde a justificativa' });
+    }
+    var container = dom.clear(dom.byId('insights-kpis'));
+    tiles.forEach(function (tile) {
+      container.appendChild(dom.el('div', { className: 'kpi' }, [
+        dom.el('span', { className: 'kpi-label', text: tile.label }),
+        dom.el('strong', { className: 'kpi-value', text: tile.value }),
+        dom.el('span', { className: 'kpi-sub', text: tile.sub })
+      ]));
+    });
+  }
+
+  function scopeLabel() {
+    var user = App.session.user || {};
+    if (user.profile === 'manager' || user.viewScope === 'LOJA') return 'Loja ' + (user.store || user.storeId || '');
+    if (user.viewScope === 'REGIONAL') return 'Regional ' + (user.region || user.regionId || '');
+    return 'Todas as lojas';
+  }
+
+  function renderMeta() {
+    var data = state.data;
+    var generatedAt = String(data.generatedAt || '').replace(' ', 'T');
+    var parts = [
+      'Recorte: ' + scopeLabel(),
+      format.int(data.stores.length) + ' loja(s) · ' + format.int(data.sectors.length) + ' setor(es)',
+      'Dados de ' + fmt.dateTime(generatedAt)
+    ];
+    var container = dom.clear(dom.byId('insights-meta'));
+    parts.forEach(function (text) { container.appendChild(dom.el('span', { text: text })); });
+  }
+
+  function render() {
+    if (!state.data || !state.visible) return;
+    charts.hideTip();
+    renderMeta();
+    var model = buildModel();
+    var status = dom.byId('insights-status');
+    var noData = !state.data.days.length
+      ? 'Ainda não há verificações apuradas em ' + state.data.year + '.'
+      : !state.data.stores.length || !state.data.sectors.length
+        ? 'Seu cargo não tem lojas ou setores com verificações para exibir.'
+        : !model.expected ? 'Nenhuma verificação prevista para os filtros escolhidos.' : '';
+    dom.setVisible('insights-content', !noData);
+    if (noData) return ui.empty(status, noData);
+    dom.clear(status);
+    state.width = dom.byId('insights-charts').clientWidth;
+    renderKpis(model);
+    CARDS.forEach(function (def) { renderCard(def, model); });
+  }
+
+  /* =======================================================================
+   * FILTROS
+   * ===================================================================== */
+  function fillStoreOptions() {
+    var region = dom.byId(FILTER_IDS.region).value;
+    var stores = state.data.stores.filter(function (store) { return !region || store.regionId === region; })
+      .slice().sort(function (a, b) { return Number(a.id) - Number(b.id) || fmt.compareText(a.name, b.name); });
+    dom.fillSelect(dom.byId(FILTER_IDS.store), stores.map(function (store) {
+      return { value: store.id, label: storeLabel(store) };
+    }), 'Todas');
+  }
+
+  function fillFilters() {
+    var data = state.data;
+    var prep = state.prep;
+    var yearSelect = dom.byId('insights-year');
+    dom.fillSelect(yearSelect, data.years.map(function (year) { return { value: String(year), label: String(year) }; }));
+    yearSelect.value = String(data.year);
+
+    var months = {};
+    prep.days.forEach(function (day) { months[day.month] = true; });
+    dom.fillSelect(dom.byId(FILTER_IDS.month), Object.keys(months).map(Number).sort(function (a, b) { return a - b; })
+      .map(function (month) { return { value: String(month), label: fmt.capitalize(monthLabel(month)) }; }), 'Todos');
+    dom.fillSelect(dom.byId(FILTER_IDS.region), prep.regions.map(function (region) {
+      return { value: region.id, label: region.name };
+    }), 'Todas');
+    fillStoreOptions();
+    dom.fillSelect(dom.byId(FILTER_IDS.sector), data.sectors.map(function (sector, position) {
+      return { value: String(position), label: sectorLabel(sector) };
+    }).sort(function (a, b) { return fmt.compareText(a.label, b.label); }), 'Todos');
+
+    // Filtro com uma opção só não filtra nada: fica escondido.
+    dom.setVisible('insights-region-wrap', prep.regions.length > 1);
+    dom.setVisible('insights-store-wrap', data.stores.length > 1);
+    dom.setVisible('insights-sector-wrap', data.sectors.length > 1);
+    readFilters();
+  }
+
+  function readFilters() {
+    Object.keys(FILTER_IDS).forEach(function (name) { state.filters[name] = dom.byId(FILTER_IDS[name]).value; });
+  }
+
+  function writeFilters() {
+    Object.keys(FILTER_IDS).forEach(function (name) { dom.byId(FILTER_IDS[name]).value = state.filters[name]; });
+  }
+
+  /** Clique num item de gráfico: escolhe o item ou, se já escolhido, limpa o filtro. */
+  function toggleFilter(name, value) {
+    state.filters[name] = state.filters[name] === value ? '' : value;
+    if (name === 'region') {
+      dom.byId(FILTER_IDS.region).value = state.filters.region;
+      fillStoreOptions();
+      state.filters.store = dom.byId(FILTER_IDS.store).value;
+    }
+    writeFilters();
+    render();
+  }
+
+  function onFilterChange(event) {
+    if (event.target.id === FILTER_IDS.region) fillStoreOptions();
+    readFilters();
+    render();
+  }
+
+  function clearFilters() {
+    state.filters = { month: '', region: '', store: '', sector: '' };
+    dom.byId(FILTER_IDS.region).value = '';
+    fillStoreOptions();
+    writeFilters();
+    render();
+  }
+
+  /* =======================================================================
+   * CARREGAMENTO
+   * ===================================================================== */
+  function load(year) {
+    var button = dom.byId('insights-refresh');
+    // Só a resposta do último pedido vale (troca rápida de ano).
+    var requestId = ++state.requestId;
+    ui.setIconBusy(button, true);
+    if (!state.data) {
+      dom.setVisible('insights-content', false);
+      ui.loading(dom.byId('insights-status'), 'Calculando indicadores...');
+    }
+
+    return App.api.authed('apiGetInsights', year || state.year || null)
+      .then(function (response) {
+        if (requestId !== state.requestId) return;
+        state.data = response;
+        state.year = response.year;
+        state.prep = prepare(response);
+        state.loaded = true;
+        fillFilters();
+        render();
+      })
+      .catch(function (error) {
+        if (requestId !== state.requestId) return;
+        if (!state.data) ui.empty(dom.byId('insights-status'), 'Não foi possível carregar os indicadores.');
+        ui.showError('dashboard-alert', error);
+      })
+      .then(function () {
+        if (requestId === state.requestId) ui.setIconBusy(button, false);
+      });
+  }
+
+  /** Só a linha depende da largura: redesenha quando o cartão muda de tamanho. */
+  function watchResize() {
+    var target = dom.byId('insights-charts');
+    var onResize = function () {
+      window.clearTimeout(state.resizeTimer);
+      state.resizeTimer = window.setTimeout(function () {
+        if (state.visible && target.clientWidth !== state.width) render();
+      }, RESIZE_DELAY_MS);
+    };
+    if (window.ResizeObserver) new ResizeObserver(onResize).observe(target);
+    else window.addEventListener('resize', onResize);
+  }
+
+  function setWideView(wide) {
+    document.body.classList.toggle('is-wide-view', wide);
+  }
+
+  App.insights = {
+    init: function () {
+      createCards();
+      watchResize();
+      dom.byId('insights-refresh').addEventListener('click', function () { load(state.year); });
+      dom.byId('insights-year').addEventListener('change', function () { load(Number(this.value)); });
+      dom.byId('insights-clear').addEventListener('click', clearFilters);
+      Object.keys(FILTER_IDS).forEach(function (name) {
+        dom.byId(FILTER_IDS[name]).addEventListener('change', onFilterChange);
+      });
+    },
+    /** Mostra a aba; carrega só na primeira vez (o botão ↻ atualiza). */
+    show: function () {
+      state.visible = true;
+      setWideView(true);
+      dom.setVisible('insights-area', true);
+      if (!state.loaded) load();
+      else render();
+    },
+    hide: function () {
+      state.visible = false;
+      setWideView(false);
+      charts.hideTip();
+      dom.setVisible('insights-area', false);
+    },
+    reset: function () {
+      var cards = state.cards;
+      state = newState();
+      state.cards = cards; // os cartões ficam montados; só os dados saem
+      App.insights.hide();
+      dom.clear(dom.byId('insights-status'));
+      dom.clear(dom.byId('insights-kpis'));
+      dom.clear(dom.byId('insights-meta'));
+      dom.setVisible('insights-content', false);
+      Object.keys(FILTER_IDS).concat(['year']).forEach(function (name) {
+        dom.clear(dom.byId(FILTER_IDS[name] || 'insights-year'));
+      });
+    }
+  };
+})(window.App);
+</script>
+
+  <script>
+/* ===========================================================================
  * JsMain.html — Ponto de partida: liga os eventos de cada módulo uma vez.
  * Para criar uma tela nova: um módulo App.x com init() e uma linha aqui.
  * =========================================================================== */
@@ -3789,6 +5167,7 @@ window.App = (function () {
     App.panel.init();
     App.review.init();
     App.members.init();
+    App.insights.init();
     App.showView('login');
     if (!App.sessionModule.resume()) App.dom.byId('login-cpf').focus();
   }
