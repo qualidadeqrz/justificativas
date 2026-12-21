@@ -4400,7 +4400,7 @@ window.App = (function () {
  *   verificações previstas = dias apurados × lojas × setores do recorte
  *   % de registros         = 1 − ausências ÷ verificações previstas
  *
- * Os gráficos por loja, setor, regional e mês ignoram o próprio filtro e
+ * Os gráficos por loja, setor e mês ignoram o próprio filtro e
  * destacam o item escolhido; clicar numa barra filtra a tela toda.
  * =========================================================================== */
 (function (App) {
@@ -4446,7 +4446,7 @@ window.App = (function () {
       col: col,
       metrics: data.fields.filter(function (name) { return DIMENSIONS.indexOf(name) === -1; }),
       days: data.days.map(function (iso) {
-        return { iso: iso, month: Number(iso.slice(5, 7)), day: Number(iso.slice(8, 10)), weekday: isoWeekday(iso) };
+        return { iso: iso, month: Number(iso.slice(5, 7)), day: Number(iso.slice(8, 10)) };
       }),
       regions: Object.keys(regions).map(function (id) { return regions[id]; })
         .sort(function (a, b) { return fmt.compareText(a.name, b.name); }),
@@ -4602,7 +4602,7 @@ window.App = (function () {
     ]);
   }
 
-  /** Barras horizontais de percentual com legenda de status (loja, setor, regional). */
+  /** Barras horizontais de percentual com legenda de status (loja, setor). */
   function barsView(model, rows, dimension, label) {
     rows.sort(byValueDesc);
     return {
@@ -4633,21 +4633,6 @@ window.App = (function () {
       return percentRow(model, String(position), sectorLabel(sector), groups[position], expected, state.filters.sector === String(position));
     });
     return barsView(model, rows, 'sector', 'Setor');
-  }
-
-  function buildRegions(model) {
-    var sc = scope('region');
-    var stores = state.data.stores;
-    var groups = collect(sc, function (fact) { return stores[fact[state.prep.col.store]].regionId; });
-    var storesPerRegion = {};
-    stores.forEach(function (store, position) {
-      if (sc.stores[position]) storesPerRegion[store.regionId] = (storesPerRegion[store.regionId] || 0) + 1;
-    });
-    var rows = state.prep.regions.filter(function (region) { return storesPerRegion[region.id]; }).map(function (region) {
-      var expected = sc.dayCount * storesPerRegion[region.id] * sc.sectorCount;
-      return percentRow(model, region.id, region.name, groups[region.id], expected, state.filters.region === region.id);
-    });
-    return barsView(model, rows, 'region', 'Regional');
   }
 
   function buildGauge(model) {
@@ -4709,34 +4694,6 @@ window.App = (function () {
           return [monthLabel(Number(row.key)), format.int(row.expected), format.int(row.registered), format.int(row.absences)];
         })
       }
-    };
-  }
-
-  function buildWeekdays(model) {
-    var sc = model.base;
-    var days = state.prep.days;
-    var groups = collect(sc, function (fact) { return days[fact[state.prep.col.day]].weekday; });
-    var daysPerWeekday = {};
-    days.forEach(function (day, position) {
-      if (sc.days[position]) daysPerWeekday[day.weekday] = (daysPerWeekday[day.weekday] || 0) + 1;
-    });
-    var rows = [];
-    for (var weekday = 1; weekday <= 7; weekday++) {
-      if (!daysPerWeekday[weekday]) continue;
-      var row = percentRow(model, String(weekday), WEEKDAY_NAMES[weekday - 1], groups[weekday],
-        daysPerWeekday[weekday] * sc.storeCount * sc.sectorCount, false);
-      row.total = row.value || 0;
-      row.segments = [{ value: row.total, mark: row.mark }];
-      row.valueText = format.pct(row.value);
-      rows.push(row);
-    }
-    return {
-      draw: function (body) {
-        charts.columns(body, rows.map(function (row) { return Object.assign({}, row, { label: row.label.slice(0, 3) }); }),
-          { max: 100, goal: model.goal });
-        body.appendChild(statusLegend(model));
-      },
-      table: percentTable('Dia da semana', rows)
     };
   }
 
@@ -4870,11 +4827,8 @@ window.App = (function () {
     { id: 'gauge', title: 'Percentual de registros', subtitle: 'Verificações registradas ÷ previstas, com os filtros acima', build: buildGauge },
     { id: 'calendar', title: 'Registros por dia', build: buildCalendar },
     { id: 'volume', title: 'Verificações por mês', subtitle: 'Altura = verificações previstas', build: buildVolume },
-    { id: 'weekday', title: 'Percentual por dia da semana', build: buildWeekdays },
     { id: 'sectors', title: 'Percentual de registros por setor', build: buildSectors,
       when: function () { return state.data.sectors.length > 1; } },
-    { id: 'regions', title: 'Percentual de registros por regional', build: buildRegions,
-      when: function () { return state.prep.regions.length > 1; } },
     { id: 'situation', title: 'Situação das ausências', subtitle: 'O que aconteceu com cada verificação não registrada', build: buildSituation },
     { id: 'responseBuckets', title: 'Tempo até a justificativa', subtitle: 'Desde a geração do registro até a resposta do gestor', build: buildResponseBuckets },
     { id: 'responseTrend', title: 'Tempo médio até a justificativa por mês', build: buildResponseTrend }
