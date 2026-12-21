@@ -101,6 +101,13 @@
   --font: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
   --text-sm: .85rem;
   --topbar-height: 64px;
+
+  /* Barra lateral da área logada (escura nos dois temas). */
+  --color-chrome: #2b2b2b;
+  --color-chrome-strong: #1f1f1f;
+  --sidebar-width: 240px;
+  --sidebar-rail: 52px;     /* espaço do botão de abrir quando a barra está fechada */
+  --topbar-offset: 67px;    /* altura real da barra superior (App.sidebar atualiza) */
   color-scheme: light;
 }
 
@@ -126,6 +133,9 @@
   --color-danger-soft: rgba(229, 50, 59, .16);
   --color-neutral-soft: #2a2a32;
   --color-review-expired: #c97a3d;
+
+  --color-chrome: #08080a;
+  --color-chrome-strong: #2a2a32;
 
   --overlay: rgba(0, 0, 0, .72);
   --focus-ring: 0 0 0 3px rgba(255, 113, 120, .35);
@@ -387,23 +397,89 @@ select.input { cursor: pointer; }
 .userbar-meta dt::after { content: ':'; }
 .userbar-meta dd { margin: 0; font-weight: 600; }
 
-.tabs {
-  display: flex; align-items: flex-end; gap: var(--space-1);
-  border-bottom: 2px solid var(--color-border); margin-bottom: var(--space-4);
-  overflow-x: auto; scrollbar-width: thin;
+/* Barra lateral: fechada fica fora da tela e só o botão da borda aparece.
+   visibility (com atraso na transição) tira os itens escondidos do Tab do teclado. */
+.sidebar {
+  position: fixed; top: var(--topbar-offset); left: 0; bottom: 0; z-index: 25; width: var(--sidebar-width);
+  display: flex; flex-direction: column;
+  background: var(--color-chrome); transform: translateX(-100%); visibility: hidden;
+  transition: transform .2s ease, visibility .2s;
 }
-.tab {
-  flex: 0 0 auto; padding: .65rem 1rem; margin-bottom: -2px;
-  background: none; border: 0; border-bottom: 2px solid transparent;
-  color: var(--color-text-muted); font-weight: 600; font-size: .93rem; cursor: pointer; white-space: nowrap;
+.sidebar.is-open { transform: none; visibility: visible; }
+.sidebar-toggle {
+  visibility: visible; position: absolute; left: 100%; top: var(--space-4); width: 36px; height: 48px;
+  display: grid; place-items: center; border: 0; border-radius: 0 12px 12px 0; cursor: pointer;
+  background: var(--color-chrome); color: #fff;
 }
-.tab:hover { color: var(--color-text); }
-.tab[aria-selected="true"] { color: var(--color-brand-strong); border-bottom-color: var(--color-brand); }
-.tabs-actions {
-  display: flex; gap: var(--space-2); margin-left: auto; padding: 0 0 var(--space-2) var(--space-3);
-  /* Fica visível à direita mesmo quando as abas rolam no celular. */
-  position: sticky; right: 0; background: var(--color-bg);
+.sidebar-toggle .icon { width: 22px; height: 22px; stroke-width: 3; }
+.sidebar-toggle:hover { background: var(--color-chrome-strong); }
+.sidebar.is-open .sidebar-toggle { display: none; }
+.sidebar-hide {
+  display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--space-2);
+  margin: var(--space-4) var(--space-3) 0; height: 48px; padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius-sm); background: rgba(255, 255, 255, .08); cursor: pointer;
+  color: #fff; font-weight: 600; font-size: var(--text-sm); text-align: left;
 }
+.sidebar-hide:hover { background: rgba(255, 255, 255, .16); }
+.side-nav {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-4) var(--space-3); overflow-y: auto; flex: 1; min-height: 0;
+}
+.side-tab {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%;
+  padding: .7rem var(--space-4); border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer;
+  color: rgba(255, 255, 255, .78); font-weight: 600; font-size: .92rem; text-align: left;
+  transition: color .15s, background .15s;
+}
+.side-tab:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.side-tab[aria-selected="true"] { color: var(--color-brand); background: var(--color-surface); }
+:root[data-theme="dark"] .side-tab[aria-selected="true"] { color: var(--color-brand-strong); background: var(--color-brand-soft); }
+.side-tab .icon { flex: 0 0 auto; }
+.side-tab-label { flex: 1 1 auto; min-width: 0; }
+.side-tab-badge {
+  min-width: 22px; padding: 0 .4rem; border-radius: var(--radius-pill);
+  background: var(--color-brand); color: var(--color-on-brand); font-size: .75rem; font-weight: 800; text-align: center;
+}
+
+/* Conteúdo ao lado da barra: reserva o botão da borda (fechada) ou a barra inteira
+   (aberta, só em tela larga; no celular ela sobrepõe). Larguras iguais às de App.sidebar. */
+body[data-view="dashboard"] .wrap {
+  max-width: none; padding-left: calc(var(--sidebar-rail) + var(--space-3));
+  transition: padding-left .2s ease;
+}
+#view-dashboard { max-width: 1040px; margin: 0 auto; }
+@media (min-width: 900px) {
+  body.sidebar-open[data-view="dashboard"] .wrap { padding-left: calc(var(--sidebar-width) + var(--space-5)); }
+}
+@media (max-width: 899px) {
+  .sidebar.is-open { box-shadow: 4px 0 16px rgba(0, 0, 0, .25); }
+}
+
+/* Título da tela escolhida + ações (atualizar, baixar). */
+.area-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.area-title { font-size: 1.2rem; font-weight: 700; }
+.area-actions { display: flex; gap: var(--space-2); }
+
+/* Filtros recolhíveis (botão [data-collapse-toggle], ui.wireCollapsibles). */
+.filters-card {
+  margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4);
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm);
+}
+.filters-toggle {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: .3rem .4rem; margin-left: -.4rem; border: 0; background: none; cursor: pointer;
+  font-weight: 700; font-size: .95rem; color: var(--color-text);
+}
+.filters-toggle .icon { transition: transform .15s; }
+.filters-toggle[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.filters-count {
+  padding: .1rem .55rem; border-radius: var(--radius-pill);
+  background: var(--color-brand-soft); color: var(--color-brand-strong); font-size: .75rem; font-weight: 800;
+}
+.filters-body { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-3); }
+.filters-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-3); }
+.filters-foot { display: flex; justify-content: flex-end; padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
 
 .list { display: flex; flex-direction: column; gap: var(--space-3); }
 .list-item {
@@ -449,12 +525,8 @@ select.input { cursor: pointer; }
   border-radius: var(--radius); box-shadow: var(--shadow-lg);
 }
 
-/* Filtros do painel */
-.filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-bottom: var(--space-3); }
-.filter-bar .field { flex: 1 1 150px; }
-.filter-bar .field-wide { flex-basis: 230px; }
-.filter-date { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); flex: 1 1 100%; }
-.filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+/* Painel: datas e paginação */
+.filter-date { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .list-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .pagination-size { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); }
@@ -549,7 +621,6 @@ dialog.modal::backdrop { background: var(--overlay); }
 /* ---------- 13. RESPONSIVO ---------- */
 @media (max-width: 720px) {
   .topbar-title { display: none; }
-  .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-grid-3 { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
@@ -564,7 +635,11 @@ dialog.modal::backdrop { background: var(--overlay); }
   .topbar-actions .btn-sm { padding: .38rem .6rem; }
   .list-item.has-check > .list-item-meta,
   .list-item.has-check > .list-item-body { margin-left: 0; }
-  .field-grid, .filter-grid, .details-grid { grid-template-columns: 1fr; }
+  .field-grid, .details-grid { grid-template-columns: 1fr; }
+  /* Celular: botão da borda menor, para sobrar largura para os cartões. */
+  :root { --sidebar-rail: 30px; }
+  .sidebar-toggle { width: 30px; height: 44px; }
+  body[data-view="dashboard"] .wrap { padding-left: calc(var(--sidebar-rail) + var(--space-2)); }
   .page-header, .section-header, .member, .seat { flex-direction: column; align-items: stretch; }
   .member-side:last-child { align-items: flex-start; text-align: left; }
   .userbar { padding: var(--space-3) var(--space-4); }
@@ -708,6 +783,74 @@ dialog.modal::backdrop { background: var(--overlay); }
     <!-- ViewDashboard.html — Área logada: gestor (responde) e painel (consulta/avaliação). -->
 <section id="view-dashboard" class="view" aria-label="Painel" hidden>
 
+  <!-- ================= BARRA LATERAL (telas de cada perfil) =================
+       Só uma das listas aparece: a do gestor ou a do painel (start de cada módulo).
+       Em tela larga empurra o conteúdo; no celular sobrepõe (App.sidebar, JsCore). -->
+  <aside id="sidebar" class="sidebar" aria-label="Navegação">
+    <button id="sidebar-toggle" class="sidebar-toggle" type="button"
+            aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menu" title="Abrir menu">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <button id="sidebar-hide" class="sidebar-hide" type="button" aria-controls="sidebar">
+      Esconder barra lateral
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+
+    <nav id="manager-tabs" class="side-nav" role="tablist" aria-label="Justificativas da loja"
+         aria-orientation="vertical" data-heading="manager-heading" hidden>
+      <button class="side-tab" type="button" role="tab" id="manager-tab-pending" data-tab="pending"
+              aria-controls="manager-panel-pending" aria-selected="true">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <span class="side-tab-label">Justificativas a fazer</span>
+      </button>
+      <button class="side-tab" type="button" role="tab" id="manager-tab-answered" data-tab="answered"
+              aria-controls="manager-panel-answered" aria-selected="false" tabindex="-1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="M22 4L12 14l-3-3"/></svg>
+        <span class="side-tab-label">Justificativas feitas</span>
+      </button>
+      <button class="side-tab" type="button" role="tab" id="manager-tab-expired" data-tab="expired"
+              aria-controls="manager-panel-expired" aria-selected="false" tabindex="-1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span class="side-tab-label">Justificativas expiradas</span>
+      </button>
+      <button class="side-tab" type="button" role="tab" id="manager-tab-members" data-tab="members"
+              aria-controls="members-area" aria-selected="false" tabindex="-1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+        <span class="side-tab-label">Corpo de membros</span>
+      </button>
+    </nav>
+
+    <nav id="panel-tabs" class="side-nav" role="tablist" aria-label="Painel de justificativas"
+         aria-orientation="vertical" data-heading="panel-heading" hidden>
+      <button class="side-tab" type="button" role="tab" id="panel-tab-all" data-tab="all"
+              aria-controls="panel-records" aria-selected="true">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        <span class="side-tab-label">Todas as justificativas</span>
+      </button>
+      <button class="side-tab" type="button" role="tab" id="panel-tab-reviewed" data-tab="reviewed"
+              aria-controls="panel-records" aria-selected="false" tabindex="-1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="side-tab-label">Justificativas avaliadas</span>
+      </button>
+      <button class="side-tab" type="button" role="tab" id="panel-tab-expired" data-tab="expired"
+              aria-controls="panel-records" aria-selected="false" tabindex="-1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span class="side-tab-label">Justificativas expiradas</span>
+      </button>
+      <button class="side-tab" type="button" role="tab" id="panel-tab-signups" data-tab="signups"
+              aria-controls="panel-signups" aria-selected="false" tabindex="-1" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+        <span class="side-tab-label">Solicitações de cadastro</span>
+        <span id="signups-count" class="side-tab-badge" hidden></span>
+      </button>
+      <button class="side-tab" type="button" role="tab" id="panel-tab-members" data-tab="members"
+              aria-controls="members-area" aria-selected="false" tabindex="-1">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+        <span class="side-tab-label">Corpo de membros</span>
+      </button>
+    </nav>
+  </aside>
+
   <div class="userbar">
     <div class="userbar-info">
       <p id="user-name" class="userbar-name">—</p>
@@ -726,17 +869,10 @@ dialog.modal::backdrop { background: var(--overlay); }
   <div id="dashboard-alert" class="alert-slot" aria-live="polite"></div>
 
   <!-- ================= GESTOR (gerente/subgerente) ================= -->
-  <section id="manager-area" aria-label="Justificativas da loja" hidden>
-    <div class="tabs" role="tablist" aria-label="Justificativas da loja">
-      <button class="tab" type="button" role="tab" id="manager-tab-pending" data-tab="pending"
-              aria-controls="manager-panel-pending" aria-selected="true">Justificativas a fazer</button>
-      <button class="tab" type="button" role="tab" id="manager-tab-answered" data-tab="answered"
-              aria-controls="manager-panel-answered" aria-selected="false" tabindex="-1">Justificativas feitas</button>
-      <button class="tab" type="button" role="tab" id="manager-tab-expired" data-tab="expired"
-              aria-controls="manager-panel-expired" aria-selected="false" tabindex="-1">Justificativas expiradas</button>
-      <button class="tab" type="button" role="tab" id="manager-tab-members" data-tab="members"
-              aria-controls="members-area" aria-selected="false" tabindex="-1">Corpo de membros</button>
-      <div class="tabs-actions">
+  <section id="manager-area" aria-labelledby="manager-heading" hidden>
+    <div class="area-head">
+      <h2 id="manager-heading" class="area-title">Justificativas a fazer</h2>
+      <div class="area-actions">
         <button id="manager-refresh" class="icon-btn" type="button" aria-label="Atualizar justificativas" title="Atualizar">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
         </button>
@@ -759,19 +895,10 @@ dialog.modal::backdrop { background: var(--overlay); }
   </section>
 
   <!-- ================= PAINEL (consulta e avaliação) ================= -->
-  <section id="panel-area" aria-label="Painel de justificativas" hidden>
-    <div class="tabs" role="tablist" aria-label="Painel de justificativas">
-      <button class="tab" type="button" role="tab" id="panel-tab-all" data-tab="all"
-              aria-controls="panel-records" aria-selected="true">Todas as justificativas</button>
-      <button class="tab" type="button" role="tab" id="panel-tab-reviewed" data-tab="reviewed"
-              aria-controls="panel-records" aria-selected="false" tabindex="-1">Justificativas avaliadas</button>
-      <button class="tab" type="button" role="tab" id="panel-tab-expired" data-tab="expired"
-              aria-controls="panel-records" aria-selected="false" tabindex="-1">Justificativas expiradas</button>
-      <button class="tab" type="button" role="tab" id="panel-tab-signups" data-tab="signups"
-              aria-controls="panel-signups" aria-selected="false" tabindex="-1" hidden>Solicitações de cadastro</button>
-      <button class="tab" type="button" role="tab" id="panel-tab-members" data-tab="members"
-              aria-controls="members-area" aria-selected="false" tabindex="-1">Corpo de membros</button>
-      <div class="tabs-actions">
+  <section id="panel-area" aria-labelledby="panel-heading" hidden>
+    <div class="area-head">
+      <h2 id="panel-heading" class="area-title">Todas as justificativas</h2>
+      <div class="area-actions">
         <button id="panel-export" class="icon-btn" type="button" hidden
                 aria-label="Baixar planilha com os filtros atuais" title="Baixar planilha (CSV) com os filtros atuais">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
@@ -783,62 +910,76 @@ dialog.modal::backdrop { background: var(--overlay); }
     </div>
 
     <div id="panel-records" role="tabpanel">
-      <div class="filter-bar">
-        <div class="filter-date">
-          <button id="date-filter-open" class="btn btn-outline btn-sm" type="button">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
-            <span id="date-filter-label">Filtrar por datas</span>
-          </button>
-          <span id="date-filter-summary" class="text-muted text-sm" hidden></span>
-          <button id="date-filter-clear" class="link text-sm" type="button" hidden>Limpar</button>
-        </div>
-        <div class="field">
-          <label for="filter-process" class="field-label">Processo</label>
-          <select id="filter-process" class="input input-sm"></select>
-        </div>
-        <div class="field field-wide">
-          <label for="filter-store" class="field-label">Loja</label>
-          <select id="filter-store" class="input input-sm"></select>
-        </div>
-        <div class="field">
-          <label for="filter-sector" class="field-label">Setor</label>
-          <select id="filter-sector" class="input input-sm"></select>
-        </div>
-      </div>
+      <!-- Filtros recolhidos por padrão: a lista fica em primeiro plano. -->
+      <div class="filters-card">
+        <button id="panel-filters-toggle" class="filters-toggle" type="button" data-collapse-toggle
+                aria-expanded="false" aria-controls="panel-filters">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          Filtros
+          <span id="panel-filters-count" class="filters-count" hidden></span>
+        </button>
 
-      <div class="filter-grid card-flat">
-        <div class="field">
-          <label for="filter-response" class="field-label">Justificativa</label>
-          <select id="filter-response" class="input input-sm">
-            <option value="all">Todas</option>
-            <option value="answered">Respondidas</option>
-            <option value="unanswered">Não respondidas</option>
-          </select>
-        </div>
-        <div class="field" id="filter-review-wrap">
-          <label for="filter-review" class="field-label">Avaliação</label>
-          <select id="filter-review" class="input input-sm">
-            <option value="all">Todas</option>
-            <option value="reviewed">Avaliadas</option>
-            <option value="unreviewed">Não avaliadas</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="filter-sort" class="field-label">Ordenar por</label>
-          <select id="filter-sort" class="input input-sm">
-            <option value="answeredAt">Hora da justificativa</option>
-            <option value="reviewedAt">Hora da avaliação</option>
-            <option value="store">ID da loja</option>
-            <option value="region">Regional</option>
-            <option value="priority">Ordem de avaliação</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="filter-direction" class="field-label">Direção</label>
-          <select id="filter-direction" class="input input-sm">
-            <option value="desc">Decrescente</option>
-            <option value="asc">Crescente</option>
-          </select>
+        <div id="panel-filters" class="filters-body" hidden>
+          <div class="filter-date">
+            <button id="date-filter-open" class="btn btn-outline btn-sm" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+              <span id="date-filter-label">Filtrar por datas</span>
+            </button>
+            <span id="date-filter-summary" class="text-muted text-sm" hidden></span>
+            <button id="date-filter-clear" class="link text-sm" type="button" hidden>Limpar</button>
+          </div>
+
+          <div class="filters-grid">
+            <div class="field">
+              <label for="filter-process" class="field-label">Processo</label>
+              <select id="filter-process" class="input input-sm"></select>
+            </div>
+            <div class="field">
+              <label for="filter-store" class="field-label">Loja</label>
+              <select id="filter-store" class="input input-sm"></select>
+            </div>
+            <div class="field">
+              <label for="filter-sector" class="field-label">Setor</label>
+              <select id="filter-sector" class="input input-sm"></select>
+            </div>
+            <div class="field">
+              <label for="filter-response" class="field-label">Justificativa</label>
+              <select id="filter-response" class="input input-sm">
+                <option value="all">Todas</option>
+                <option value="answered">Respondidas</option>
+                <option value="unanswered">Não respondidas</option>
+              </select>
+            </div>
+            <div class="field" id="filter-review-wrap">
+              <label for="filter-review" class="field-label">Avaliação</label>
+              <select id="filter-review" class="input input-sm">
+                <option value="all">Todas</option>
+                <option value="reviewed">Avaliadas</option>
+                <option value="unreviewed">Não avaliadas</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-sort" class="field-label">Ordenar por</label>
+              <select id="filter-sort" class="input input-sm">
+                <option value="answeredAt">Hora da justificativa</option>
+                <option value="reviewedAt">Hora da avaliação</option>
+                <option value="store">ID da loja</option>
+                <option value="region">Regional</option>
+                <option value="priority">Ordem de avaliação</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-direction" class="field-label">Direção</label>
+              <select id="filter-direction" class="input input-sm">
+                <option value="desc">Decrescente</option>
+                <option value="asc">Crescente</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filters-foot">
+            <button id="panel-filters-clear" class="btn btn-ghost btn-sm" type="button">Limpar filtros</button>
+          </div>
         </div>
       </div>
 
@@ -870,25 +1011,32 @@ dialog.modal::backdrop { background: var(--overlay); }
     </div>
   </section>
 
-  <!-- ================= CORPO DE MEMBROS (os dois perfis) ================= -->
-  <section id="members-area" role="tabpanel" aria-labelledby="members-title" hidden>
+  <!-- ================= CORPO DE MEMBROS (os dois perfis) =================
+       O título vem do cabeçalho da área (aba "Corpo de membros"). -->
+  <section id="members-area" role="tabpanel" aria-label="Corpo de membros" hidden>
     <div class="section-header">
-      <div>
-        <h2 id="members-title" class="section-title">Corpo de membros</h2>
-        <p class="text-muted text-sm">Funcionários e solicitações de cadastro visíveis conforme seu cargo e sua localidade.</p>
-      </div>
+      <p class="text-muted text-sm">Funcionários e solicitações de cadastro visíveis conforme seu cargo e sua localidade.</p>
       <button id="members-refresh" class="icon-btn" type="button" aria-label="Atualizar corpo de membros" title="Atualizar">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
       </button>
     </div>
-    <div class="field-grid">
-      <div class="field">
-        <label for="members-location" class="field-label">Localidade</label>
-        <select id="members-location" class="input input-sm"></select>
-      </div>
-      <div class="field">
-        <label for="members-store" class="field-label">Loja</label>
-        <select id="members-store" class="input input-sm"></select>
+    <div class="filters-card">
+      <button id="members-filters-toggle" class="filters-toggle" type="button" data-collapse-toggle
+              aria-expanded="false" aria-controls="members-filters">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        Filtros
+      </button>
+      <div id="members-filters" class="filters-body" hidden>
+        <div class="filters-grid">
+          <div class="field">
+            <label for="members-location" class="field-label">Localidade</label>
+            <select id="members-location" class="input input-sm"></select>
+          </div>
+          <div class="field">
+            <label for="members-store" class="field-label">Loja</label>
+            <select id="members-store" class="input input-sm"></select>
+          </div>
+        </div>
       </div>
     </div>
     <p id="members-summary" class="text-muted text-sm" aria-live="polite"></p>
@@ -1109,6 +1257,7 @@ dialog.modal::backdrop { background: var(--overlay); }
  *   App.ui      alertas, botão "carregando", diálogos, abas, contador
  *   App.fmt     formatação de datas, nomes, CPF e telefone
  *   App.theme   tema claro/escuro
+ *   App.sidebar barra lateral da área logada (abrir/fechar)
  *   App.session token e usuário logado (preenchido em JsSession)
  *   App.config  configuração pública; App.loadConfig() garante que chegou
  * Cada módulo seguinte (JsManager, JsPanel...) pendura sua parte em App.
@@ -1369,30 +1518,53 @@ window.App = (function () {
     },
 
     /**
-     * Abas acessíveis: clique e setas ← → trocam de aba.
-     * onChange(nomeDaAba) decide o que mostrar.
+     * Abas acessíveis: clique e setas trocam de aba (↑ ↓ na barra lateral
+     * vertical; ← → também funcionam). onChange(nomeDaAba) decide o que mostrar.
      */
     wireTabs: function (tablist, onChange) {
+      var STEPS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
       tablist.addEventListener('click', function (event) {
         var tab = event.target.closest('[role="tab"]');
         if (tab) onChange(tab.dataset.tab);
       });
       tablist.addEventListener('keydown', function (event) {
-        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        var step = STEPS[event.key];
+        if (!step) return;
         var tabs = Array.prototype.filter.call(tablist.querySelectorAll('[role="tab"]'), function (t) { return !t.hidden; });
         var index = tabs.indexOf(document.activeElement);
         if (index === -1) return;
-        var next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        event.preventDefault(); // as setas não rolam a página
+        var next = tabs[(index + step + tabs.length) % tabs.length];
         next.focus();
         onChange(next.dataset.tab);
       });
     },
 
+    /** Marca a aba escolhida; o título da tela (data-heading da lista) acompanha. */
     selectTab: function (tablist, name) {
+      var current = null;
       Array.prototype.forEach.call(tablist.querySelectorAll('[role="tab"]'), function (tab) {
         var selected = tab.dataset.tab === name;
         tab.setAttribute('aria-selected', String(selected));
         tab.tabIndex = selected ? 0 : -1;
+        if (selected) current = tab;
+      });
+      var heading = tablist.dataset.heading && dom.byId(tablist.dataset.heading);
+      var label = current && current.querySelector('.side-tab-label');
+      if (heading && label) heading.textContent = label.textContent;
+    },
+
+    /** Abre ou fecha um bloco recolhível (o alvo é o aria-controls do botão). */
+    setExpanded: function (button, expanded) {
+      button.setAttribute('aria-expanded', String(expanded));
+      dom.setVisible(button.getAttribute('aria-controls'), expanded);
+    },
+
+    /** Liga todos os botões [data-collapse-toggle] (ex.: "Filtros"), presentes e futuros. */
+    wireCollapsibles: function () {
+      document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-collapse-toggle]');
+        if (button) ui.setExpanded(button, button.getAttribute('aria-expanded') !== 'true');
       });
     },
 
@@ -1599,6 +1771,64 @@ window.App = (function () {
     window.scrollTo(0, 0);
   }
 
+  /* ---------------- BARRA LATERAL (área logada) ----------------
+   * Tela larga: empurra o conteúdo e fica aberta até a pessoa fechar.
+   * Tela estreita: sobrepõe o conteúdo e fecha ao escolher uma tela, ao
+   * clicar fora ou com Esc. O limite é o mesmo do CSS (min-width: 900px).
+   */
+  var SIDEBAR_PUSH_MIN_WIDTH = 900;
+
+  var sidebar = {
+    isOverlay: function () { return window.innerWidth < SIDEBAR_PUSH_MIN_WIDTH; },
+
+    isOpen: function () { return dom.byId('sidebar').classList.contains('is-open'); },
+
+    setOpen: function (open) {
+      dom.byId('sidebar').classList.toggle('is-open', open);
+      document.body.classList.toggle('sidebar-open', open);
+      dom.byId('sidebar-toggle').setAttribute('aria-expanded', String(open));
+    },
+
+    /** Ao entrar: aberta em tela larga, fechada no celular. */
+    reset: function () { sidebar.setOpen(!sidebar.isOverlay()); },
+
+    init: function () {
+      var panel = dom.byId('sidebar');
+      var toggle = dom.byId('sidebar-toggle');
+      toggle.addEventListener('click', function () {
+        sidebar.setOpen(true);
+        var selected = panel.querySelector('.side-nav:not([hidden]) [aria-selected="true"]');
+        if (selected) selected.focus();
+      });
+      dom.byId('sidebar-hide').addEventListener('click', function () {
+        sidebar.setOpen(false);
+        toggle.focus();
+      });
+      panel.addEventListener('click', function (event) {
+        if (event.target.closest('[role="tab"]') && sidebar.isOverlay()) sidebar.setOpen(false);
+      });
+      document.addEventListener('click', function (event) {
+        if (sidebar.isOpen() && sidebar.isOverlay() && !panel.contains(event.target)) sidebar.setOpen(false);
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && sidebar.isOpen() && sidebar.isOverlay() && !document.querySelector('dialog[open]')) {
+          sidebar.setOpen(false);
+          toggle.focus();
+        }
+      });
+
+      // A barra começa logo abaixo da barra superior, cuja altura muda no
+      // celular (os botões quebram linha). Mantém --topbar-offset em dia.
+      var topbar = document.querySelector('.topbar');
+      function syncTopbarOffset() {
+        document.documentElement.style.setProperty('--topbar-offset', topbar.offsetHeight + 'px');
+      }
+      syncTopbarOffset();
+      if (window.ResizeObserver) new ResizeObserver(syncTopbarOffset).observe(topbar);
+      else window.addEventListener('resize', syncTopbarOffset);
+    }
+  };
+
   /* ---------------- CONFIGURAÇÃO PÚBLICA ---------------- */
   // Pelo Apps Script ela já vem na página (doGet). No GitHub Pages vem do
   // servidor ao abrir; CONFIG é preenchido no mesmo objeto, então App.config
@@ -1626,6 +1856,7 @@ window.App = (function () {
     ui: ui,
     fmt: fmt,
     theme: theme,
+    sidebar: sidebar,
     showView: showView,
     session: { token: '', user: null, onExpired: null }
   };
@@ -1780,6 +2011,7 @@ window.App = (function () {
     App.session.user = user;
     ensureTopbarLinks();
     setTopbarLoggedIn(true);
+    App.sidebar.reset();
     App.showView('dashboard');
     App.dashboard.renderUser(App.session.user);
     if (App.session.user.profile === 'manager') App.manager.start();
@@ -1797,6 +2029,7 @@ window.App = (function () {
     App.panel.reset();
     App.members.reset();
     ui.clearAlert('dashboard-alert');
+    App.sidebar.setOpen(false);
     setTopbarLoggedIn(false);
     App.showView('login');
   }
@@ -2080,28 +2313,33 @@ window.App = (function () {
   /* ---------- Abas ---------- */
   function showTab(name) {
     state.tab = name;
-    ui.selectTab(dom.byId('manager-area').querySelector('[role="tablist"]'), name);
+    ui.selectTab(dom.byId('manager-tabs'), name);
     Object.keys(PANELS).forEach(function (tab) { dom.setVisible(PANELS[tab], tab === name); });
     updateActionbar();
+    // Corpo de membros tem o próprio botão de atualizar.
+    dom.setVisible('manager-refresh', name !== 'members');
     if (name === 'members') App.members.show();
     else App.members.hide();
   }
 
   App.manager = {
     init: function () {
-      ui.wireTabs(dom.byId('manager-area').querySelector('[role="tablist"]'), showTab);
+      ui.wireTabs(dom.byId('manager-tabs'), showTab);
       dom.byId('manager-refresh').addEventListener('click', load);
       dom.byId('manager-submit').addEventListener('click', submit);
     },
     start: function () {
       dom.setVisible('panel-area', false);
+      dom.setVisible('panel-tabs', false);
       dom.setVisible('manager-area', true);
+      dom.setVisible('manager-tabs', true);
       showTab('pending');
       load();
     },
     reset: function () {
       state = { pending: [], answered: [], expired: [], tab: 'pending', selectedKey: '' };
       dom.setVisible('manager-area', false);
+      dom.setVisible('manager-tabs', false);
       ['manager-pending-list', 'manager-answered-list', 'manager-expired-list'].forEach(function (id) { dom.clear(dom.byId(id)); });
     }
   };
@@ -2123,6 +2361,8 @@ window.App = (function () {
     'filter-process': '', 'filter-store': '', 'filter-sector': '', 'filter-response': 'all',
     'filter-review': 'all', 'filter-sort': 'answeredAt', 'filter-direction': 'desc'
   };
+  // Ordenação não esconde registros: não entra na contagem de filtros ativos.
+  var SORT_FIELDS = ['filter-sort', 'filter-direction'];
   var MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
     'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
@@ -2309,12 +2549,23 @@ window.App = (function () {
     dom.fillSelect(dom.byId('filter-store'), stores, 'Todas as lojas');
   }
 
-  /** Destaca filtros fora do padrão, para ninguém esquecer um filtro ligado. */
+  /**
+   * Destaca filtros fora do padrão, para ninguém esquecer um filtro ligado.
+   * Com o bloco recolhido, o contador ao lado de "Filtros" faz esse papel.
+   */
   function highlightActiveFilters() {
+    var active = 0;
     Object.keys(FILTER_DEFAULTS).forEach(function (id) {
-      dom.byId(id).classList.toggle('is-active', dom.byId(id).value !== FILTER_DEFAULTS[id]);
+      var changed = dom.byId(id).value !== FILTER_DEFAULTS[id];
+      dom.byId(id).classList.toggle('is-active', changed);
+      if (changed && SORT_FIELDS.indexOf(id) === -1) active++;
     });
     var dateOn = !!state.date.start;
+    if (dateOn) active++;
+    var count = dom.byId('panel-filters-count');
+    count.textContent = active === 1 ? '1 ativo' : active + ' ativos';
+    dom.setVisible(count, active > 0);
+
     dom.byId('date-filter-open').classList.toggle('is-active', dateOn);
     dom.setText('date-filter-label', dateOn ? 'Alterar datas' : 'Filtrar por datas');
     dom.setVisible('date-filter-summary', dateOn);
@@ -2448,10 +2699,12 @@ window.App = (function () {
     if (name === 'reviewed' && !state.context.canViewReview) name = 'all';
     state.tab = name;
     var isRecords = RECORD_TABS.indexOf(name) !== -1;
-    ui.selectTab(dom.byId('panel-area').querySelector('[role="tablist"]'), name);
+    ui.selectTab(dom.byId('panel-tabs'), name);
     dom.setVisible('panel-records', isRecords);
     dom.setVisible('panel-signups', name === 'signups');
     dom.setVisible('panel-export', isRecords && !!state.context.canExport);
+    // Corpo de membros tem o próprio botão de atualizar.
+    dom.setVisible('panel-refresh', name !== 'members');
 
     if (name === 'members') App.members.show();
     else App.members.hide();
@@ -2604,6 +2857,13 @@ window.App = (function () {
     render();
   }
 
+  /** "Limpar filtros": volta todos os campos e as datas ao padrão. */
+  function clearFilters() {
+    Object.keys(FILTER_DEFAULTS).forEach(function (id) { dom.byId(id).value = FILTER_DEFAULTS[id]; });
+    refreshStoreOptions(); // a lista de lojas depende do processo
+    clearDateFilter();
+  }
+
   function openCalendar(fieldId) {
     if (dom.byId(fieldId).disabled) return;
     var selected = fmt.brToIso(dom.byId(fieldId).value);
@@ -2684,9 +2944,10 @@ window.App = (function () {
    * ===================================================================== */
   App.panel = {
     init: function () {
-      ui.wireTabs(dom.byId('panel-area').querySelector('[role="tablist"]'), onTabClick);
+      ui.wireTabs(dom.byId('panel-tabs'), onTabClick);
       dom.byId('panel-refresh').addEventListener('click', load);
       dom.byId('panel-export').addEventListener('click', exportCsv);
+      dom.byId('panel-filters-clear').addEventListener('click', clearFilters);
       Object.keys(FILTER_DEFAULTS).forEach(function (id) { dom.byId(id).addEventListener('change', onFilterChange); });
       dom.byId('panel-page-size').addEventListener('change', function () {
         state.pageSize = Number(this.value) || 25;
@@ -2700,7 +2961,9 @@ window.App = (function () {
 
     start: function () {
       dom.setVisible('manager-area', false);
+      dom.setVisible('manager-tabs', false);
       dom.setVisible('panel-area', true);
+      dom.setVisible('panel-tabs', true);
       var ctx = App.session.user || {};
       state.context = ctx;
       applyPermissions();
@@ -2711,6 +2974,8 @@ window.App = (function () {
     reset: function () {
       state = newState();
       dom.setVisible('panel-area', false);
+      dom.setVisible('panel-tabs', false);
+      ui.setExpanded(dom.byId('panel-filters-toggle'), false); // próxima conta começa com os filtros recolhidos
       Object.keys(FILTER_DEFAULTS).forEach(function (id) {
         var select = dom.byId(id);
         if (FILTER_DEFAULTS[id] === '') dom.clear(select);
@@ -3266,8 +3531,11 @@ window.App = (function () {
       'Seu acesso já está liberado. Para entrar, utilize o CPF informado no cadastro.';
   }
 
+  /** Selo com o número de pendentes ao lado da aba (a aba tem ícone: não trocar o texto dela). */
   function updateTabCount(count) {
-    dom.byId('panel-tab-signups').textContent = 'Solicitações de cadastro' + (count ? ' (' + count + ')' : '');
+    var badge = dom.byId('signups-count');
+    badge.textContent = count ? String(count) : '';
+    dom.setVisible(badge, count > 0);
   }
 
   function loadRequests() {
@@ -3495,6 +3763,7 @@ window.App = (function () {
     reset: function () {
       state = { members: [], regions: [], loaded: false };
       dom.setVisible('members-area', false);
+      ui.setExpanded(dom.byId('members-filters-toggle'), false);
       dom.clear(dom.byId('members-list'));
     }
   };
@@ -3512,6 +3781,8 @@ window.App = (function () {
   function start() {
     App.theme.init();
     App.ui.wireDialogs();
+    App.ui.wireCollapsibles();
+    App.sidebar.init();
     App.sessionModule.init();
     App.signup.init();
     App.manager.init();
