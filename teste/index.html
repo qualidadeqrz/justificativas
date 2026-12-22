@@ -1908,7 +1908,7 @@ window.App = (function () {
 
     renderUser: function (user) {
       var place = [];
-      if (user.profile === 'manager' || user.viewScope === 'LOJA') place.push(user.store);
+      if (user.profile === 'manager' || user.viewScope === 'LOCAL') place.push(user.store);
       if (user.profile === 'manager' || user.viewScope === 'REGIONAL') place.push(user.region && 'Regional ' + user.region);
       dom.setText('user-name', fmt.titleCase(user.fullName));
       dom.setText('user-role', fmt.titleCase(user.role));
@@ -3288,9 +3288,9 @@ window.App = (function () {
   function findOccupant(role, storeId, regionId) {
     return map.occupied.filter(function (seatItem) {
       if (seatItem.roleId !== role.id) return false;
-      if (role.scope === 'LOJA') return !!storeId && seatItem.storeId === storeId;
+      if (role.scope === 'LOCAL') return !!storeId && seatItem.storeId === storeId;
       if (role.scope === 'REGIONAL') return !!regionId && seatItem.regionId === regionId;
-      return role.scope === 'TODAS';
+      return role.scope === 'GLOBAL';
     })[0] || null;
   }
 
@@ -3313,12 +3313,12 @@ window.App = (function () {
     var regionId = dom.byId('signup-region').value;
     var storeId = dom.byId('signup-store').value;
 
-    var globalRoles = map.roles.filter(function (r) { return r.scope === 'TODAS'; });
+    var globalRoles = map.roles.filter(function (r) { return r.scope === 'GLOBAL'; });
     var globalList = dom.clear(dom.byId('signup-global-seats'));
     globalRoles.forEach(function (role) { globalList.appendChild(seatButton(role, '', '')); });
     dom.setVisible('signup-global-section', globalRoles.length > 0);
 
-    var scope = storeId ? 'LOJA' : 'REGIONAL';
+    var scope = storeId ? 'LOCAL' : 'REGIONAL';
     dom.setText('signup-seats-title', storeId ? 'Cargos da loja' : 'Cargos da regional');
     var list = dom.clear(dom.byId('signup-seats'));
     var roles = map.roles.filter(function (r) { return r.scope === scope; });
@@ -3560,7 +3560,7 @@ window.App = (function () {
   }
 
   function locationLabel(member) {
-    if (member.level === 'TODAS') return 'Nível global';
+    if (member.level === 'GLOBAL') return 'Nível global';
     if (member.level === 'REGIONAL') {
       var name = member.region || regionName(member.regionId);
       return name ? 'Regional ' + name : 'Regional não identificada';
@@ -3603,8 +3603,8 @@ window.App = (function () {
     var storeId = dom.byId('members-store').value;
     var words = fmt.key(dom.byId('members-search').value).split(' ').filter(Boolean);
     var members = state.members.filter(function (m) {
-      if (location === 'global' && m.level !== 'TODAS') return false;
-      if (regionId && (m.level === 'TODAS' || m.regionId !== regionId)) return false;
+      if (location === 'global' && m.level !== 'GLOBAL') return false;
+      if (regionId && (m.level === 'GLOBAL' || m.regionId !== regionId)) return false;
       if (storeId && m.storeId !== storeId) return false;
       var text = fmt.key(m.fullName + ' ' + m.preferredName + ' ' + m.role);
       return words.every(function (word) { return text.indexOf(word) !== -1; });
@@ -4560,7 +4560,7 @@ window.App = (function () {
 
   function scopeLabel() {
     var user = App.session.user || {};
-    if (user.profile === 'manager' || user.viewScope === 'LOJA') return 'Loja ' + (user.store || user.storeId || '');
+    if (user.profile === 'manager' || user.viewScope === 'LOCAL') return 'Loja ' + (user.store || user.storeId || '');
     if (user.viewScope === 'REGIONAL') return 'Regional ' + (user.region || user.regionId || '');
     return 'Todas as lojas';
   }
