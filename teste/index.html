@@ -692,6 +692,11 @@ button.vcol:hover .col-area { background: var(--color-surface-muted); }
 .heat-cell.is-blank { background: none; }
 .heat-day { font-weight: 700; }
 .heat-value { align-self: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Setas ‹ › de mês no cabeçalho do calendário. */
+.viz-card-actions { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
+.month-nav { display: inline-flex; gap: 2px; }
+.month-step { width: 30px; height: 30px; }
+.month-step:disabled { opacity: .3; cursor: not-allowed; }
 
 /* Barra segmentada (situação das ausências). */
 .segbar { display: flex; gap: 2px; height: 26px; }
@@ -1530,8 +1535,9 @@ window.App = (function () {
     },
 
     /**
-     * Campo de CPF: formata ao digitar e fica escondido como senha; o botão
-     * [data-cpf-toggle] ao lado mostra e esconde.
+     * Campo de CPF: fica escondido como senha; o botão [data-cpf-toggle] ao lado
+     * mostra e esconde. À vista leva a máscara; escondido guarda só os dígitos,
+     * para aparecer uma bolinha por número. Leia o valor sempre com fmt.digits.
      *
      * Não usa type="password" de propósito: o navegador ofereceria salvar o CPF
      * como senha e o preencheria para a próxima pessoa no mesmo aparelho. Só
@@ -1545,27 +1551,35 @@ window.App = (function () {
       var cssConceals = !!(window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc'));
       var revealed = false;
 
-      function setRevealed(value) {
-        revealed = value;
-        input.classList.toggle('is-concealed', !revealed);
-        if (!cssConceals) input.type = revealed ? 'text' : 'password';
-        toggle.classList.toggle('is-active', revealed);
-        toggle.title = revealed ? 'Esconder CPF' : 'Mostrar CPF';
-        toggle.setAttribute('aria-label', toggle.title);
-      }
-
-      input.addEventListener('input', function () {
-        // Formatar leva o cursor para o fim. Devolve-o para depois do mesmo
-        // dígito, senão corrigir um número no meio do CPF bagunça o resto.
-        var digitsBefore = fmt.digits(input.value.slice(0, input.selectionStart)).length;
-        input.value = fmt.maskCpf(input.value);
+      /** Reescreve o valor no formato do estado atual e recoloca o cursor após o mesmo dígito. */
+      function render(digitsBefore) {
+        input.value = revealed ? fmt.maskCpf(input.value) : fmt.digits(input.value).slice(0, 11);
         var caret = 0;
         while (digitsBefore > 0 && caret < input.value.length) {
           if (/\d/.test(input.value.charAt(caret))) digitsBefore--;
           caret++;
         }
         if (document.activeElement === input) input.setSelectionRange(caret, caret);
-      });
+      }
+
+      function digitsBeforeCaret() {
+        return fmt.digits(input.value.slice(0, input.selectionStart)).length;
+      }
+
+      function setRevealed(value) {
+        var digitsBefore = digitsBeforeCaret(); // antes de trocar o type, que pode mover o cursor
+        revealed = value;
+        input.classList.toggle('is-concealed', !revealed);
+        if (!cssConceals) input.type = revealed ? 'text' : 'password';
+        toggle.classList.toggle('is-active', revealed);
+        toggle.title = revealed ? 'Esconder CPF' : 'Mostrar CPF';
+        toggle.setAttribute('aria-label', toggle.title);
+        render(digitsBefore);
+      }
+
+      // Formatar leva o cursor para o fim. render o devolve para depois do mesmo
+      // dígito, senão corrigir um número no meio do CPF bagunça o resto.
+      input.addEventListener('input', function () { render(digitsBeforeCaret()); });
       // Sem isto, tocar no botão tira o foco do campo e fecha o teclado do celular.
       toggle.addEventListener('mousedown', function (event) { event.preventDefault(); });
       toggle.addEventListener('click', function () { setRevealed(!revealed); });
@@ -2128,7 +2142,7 @@ window.App = (function () {
   'use strict';
   var dom = App.dom, ui = App.ui, fmt = App.fmt;
 
-  var URGENT_HOURS = 24; // vence em até tantas horas: prazo em destaque
+  var URGENT_HOURS = 24; // vence em até tantas horas de dias úteis: prazo em destaque
   var SAVE_MESSAGES = {
     already_answered: 'Esta pendência já foi respondida por outro usuário.',
     expired: 'O prazo desta justificativa expirou antes do envio.',
@@ -2179,7 +2193,7 @@ window.App = (function () {
     App.nav.setCount('pending', state.pending.length, 'pendências em aberto');
     App.nav.setSubtitle('pending', !state.pending.length ? ''
       : fmt.plural(state.pending.length, 'pendência') + ' em aberto' +
-        (urgent ? ' · ' + fmt.plural(urgent, 'vence', 'vencem') + ' em até ' + URGENT_HOURS + ' horas' : ''));
+        (urgent ? ' · ' + fmt.plural(urgent, 'vence', 'vencem') + ' em até ' + URGENT_HOURS + ' horas de dias úteis' : ''));
     App.nav.setSubtitle('answered', state.answered.length ? fmt.plural(state.answered.length, 'justificativa enviada', 'justificativas enviadas') : '');
     App.nav.setSubtitle('expired', state.expired.length ? fmt.plural(state.expired.length, 'ausência ficou', 'ausências ficaram') + ' sem justificativa' : '');
     RENDERERS[state.tab](dom.clear(dom.byId('manager-list')));
@@ -2351,7 +2365,7 @@ window.App = (function () {
   var dom = App.dom, ui = App.ui, fmt = App.fmt;
 
   var SEARCH_DELAY_MS = 200;
-  var URGENT_HOURS = 6; // avaliação que vence em até tantas horas: prazo em destaque
+  var URGENT_HOURS = 6; // avaliação que vence em até tantas horas de dias úteis: prazo em destaque
   var SELECT_FILTERS = ['filter-period', 'filter-start', 'filter-end', 'filter-region', 'filter-store', 'filter-process', 'filter-sector'];
 
   var state = newState();
@@ -4081,6 +4095,8 @@ window.App = (function () {
     return {
       data: null, prep: null, year: 0, loaded: false, visible: false, requestId: 0,
       filters: { month: '', region: '', store: '', sector: '' },
+      // Mês escolhido nas setas do calendário (0 = segue o filtro "Mês").
+      calendar: { month: 0, filter: '' },
       tableView: {}, cards: null, width: 0, resizeTimer: 0
     };
   }
@@ -4099,12 +4115,17 @@ window.App = (function () {
     });
     var processes = {};
     data.sectors.forEach(function (sector) { processes[fmt.key(sector.process)] = true; });
+    var days = data.days.map(function (iso) {
+      return { iso: iso, month: Number(iso.slice(5, 7)), day: Number(iso.slice(8, 10)) };
+    });
+    var months = {};
+    days.forEach(function (day) { months[day.month] = true; });
     return {
       col: col,
       metrics: data.fields.filter(function (name) { return DIMENSIONS.indexOf(name) === -1; }),
-      days: data.days.map(function (iso) {
-        return { iso: iso, month: Number(iso.slice(5, 7)), day: Number(iso.slice(8, 10)) };
-      }),
+      days: days,
+      // Meses com apuração, em ordem (filtro "Mês" e setas do calendário).
+      months: Object.keys(months).map(Number).sort(function (a, b) { return a - b; }),
       regions: Object.keys(regions).map(function (id) { return regions[id]; })
         .sort(function (a, b) { return fmt.compareText(a.name, b.name); }),
       // Com um só processo, o nome dele não precisa aparecer em cada setor.
@@ -4354,15 +4375,35 @@ window.App = (function () {
     };
   }
 
-  /** Mês do filtro ou, sem filtro, o último mês com apuração. */
+  /**
+   * Mês do calendário: o escolhido nas setas do cartão; senão o do filtro
+   * "Mês"; senão o último com apuração. Mudar o filtro descarta a escolha
+   * das setas, e o calendário volta a seguir o filtro.
+   */
   function calendarMonth() {
+    var months = state.prep.months;
+    if (state.calendar.filter !== state.filters.month) state.calendar = { month: 0, filter: state.filters.month };
+    if (months.indexOf(state.calendar.month) !== -1) return state.calendar.month;
     if (state.filters.month) return Number(state.filters.month);
-    var days = state.prep.days;
-    return days.length ? days[days.length - 1].month : 0;
+    return months.length ? months[months.length - 1] : 0;
+  }
+
+  /** Setas do calendário: vai ao mês com apuração anterior (-1) ou seguinte (+1). Só o cartão muda. */
+  function stepCalendar(def, step) {
+    var months = state.prep.months;
+    var position = months.indexOf(calendarMonth());
+    var target = position === -1 ? 0 : months[position + step];
+    if (!target) return;
+    state.calendar.month = target;
+    charts.hideTip();
+    renderCard(def, buildModel());
   }
 
   function buildCalendar(model) {
     var month = calendarMonth();
+    var months = state.prep.months;
+    var monthPosition = months.indexOf(month);
+    var isLast = monthPosition === months.length - 1;
     var sc = scope('month');
     var days = state.prep.days;
     sc.days = days.map(function (day) { return day.month === month; });
@@ -4389,7 +4430,11 @@ window.App = (function () {
     }
     var firstWeekday = fmt.isoWeekday(monthPrefix + '01');
     return {
-      subtitle: month ? 'Mês: ' + monthLabel(month) + (state.filters.month ? '' : ' (último com apuração)') : '',
+      subtitle: month ? 'Mês: ' + monthLabel(month) + (isLast && !state.filters.month ? ' (último com apuração)' : '') : '',
+      nav: {
+        prev: monthPosition > 0 ? months[monthPosition - 1] : 0,
+        next: monthPosition !== -1 && !isLast ? months[monthPosition + 1] : 0
+      },
       draw: function (body) {
         charts.heatCalendar(body, cells, firstWeekday);
         body.appendChild(charts.legend([
@@ -4483,18 +4528,31 @@ window.App = (function () {
       when: function () { return state.data.stores.length > 1; } },
     { id: 'monthly', title: 'Percentual de registros por mês', build: buildMonthlyPercent },
     { id: 'gauge', title: 'Percentual de registros', subtitle: 'Verificações registradas ÷ previstas, com os filtros acima', build: buildGauge },
-    { id: 'calendar', title: 'Registros por dia', build: buildCalendar },
+    { id: 'calendar', title: 'Registros por dia', build: buildCalendar, monthNav: true },
     { id: 'volume', title: 'Verificações por mês', subtitle: 'Altura = verificações previstas', build: buildVolume },
     { id: 'sectors', title: 'Percentual de registros por setor', build: buildSectors,
       when: function () { return state.data.sectors.length > 1; } },
     { id: 'situation', title: 'Situação das ausências', subtitle: 'O que aconteceu com cada verificação não registrada', build: buildSituation },
-    { id: 'responseBuckets', title: 'Tempo até a justificativa', subtitle: 'Desde a geração do registro até a resposta do gestor', build: buildResponseBuckets },
+    { id: 'responseBuckets', title: 'Tempo até a justificativa', subtitle: 'Desde a geração do registro até a resposta do gestor, só em dias úteis', build: buildResponseBuckets },
     { id: 'responseTrend', title: 'Tempo médio até a justificativa por mês', build: buildResponseTrend }
   ];
 
   /* =======================================================================
    * DESENHO
    * ===================================================================== */
+
+  /** Botão de seta (‹ ›) de um cartão com `monthNav`. Criado uma vez: o foco fica nele ao navegar. */
+  function monthStepButton(icon, onclick) {
+    return dom.el('button', { className: 'icon-btn icon-btn-plain month-step', type: 'button', onclick: onclick }, [dom.icon(icon)]);
+  }
+
+  function setMonthStep(button, month, text) {
+    var label = month ? text + ': ' + monthLabel(month) : text + ': nenhum com apuração';
+    button.disabled = !month;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  }
+
   function createCards() {
     var container = dom.byId('insights-charts');
     state.cards = {};
@@ -4504,16 +4562,23 @@ window.App = (function () {
           state.tableView[def.id] = !state.tableView[def.id];
           renderCard(def, buildModel());
         } });
+      var nav = def.monthNav ? {
+        prev: monthStepButton('chevron-left', function () { stepCalendar(def, -1); }),
+        next: monthStepButton('chevron-right', function () { stepCalendar(def, 1); })
+      } : null;
       var subtitle = dom.el('p', { className: 'viz-card-sub' });
       var body = dom.el('div', { className: 'viz-card-body' });
       var root = dom.el('article', { className: 'viz-card', 'aria-label': def.title }, [
         dom.el('header', { className: 'viz-card-head' }, [
           dom.el('div', null, [dom.el('h3', { className: 'viz-card-title', text: def.title }), subtitle]),
-          toggle
+          dom.el('div', { className: 'viz-card-actions' }, [
+            nav && dom.el('div', { className: 'month-nav', role: 'group', 'aria-label': 'Mudar o mês do calendário' }, [nav.prev, nav.next]),
+            toggle
+          ])
         ]),
         body
       ]);
-      state.cards[def.id] = { root: root, body: body, toggle: toggle, subtitle: subtitle };
+      state.cards[def.id] = { root: root, body: body, toggle: toggle, subtitle: subtitle, nav: nav };
       container.appendChild(root);
     });
     charts.bindTips(container);
@@ -4529,6 +4594,10 @@ window.App = (function () {
     card.subtitle.textContent = view.subtitle || def.subtitle || '';
     card.toggle.textContent = asTable ? 'Ver gráfico' : 'Ver tabela';
     card.toggle.setAttribute('aria-pressed', String(asTable));
+    if (card.nav) {
+      setMonthStep(card.nav.prev, view.nav && view.nav.prev, 'Mês anterior');
+      setMonthStep(card.nav.next, view.nav && view.nav.next, 'Próximo mês');
+    }
     if (asTable) charts.table(card.body, view.table);
     else view.draw(card.body);
   }
@@ -4542,11 +4611,11 @@ window.App = (function () {
       { label: 'Ausências', value: format.int(t.absences), sub: format.pct(share(t.absences, model.expected)) + ' do previsto' },
       { label: 'Ausências justificadas', value: format.pct(share(t.answered, t.absences)), sub: format.int(t.answered) + ' de ' + format.int(t.absences) },
       { label: 'Justificadas no prazo', value: format.pct(share(t.answeredOnTime, t.answered)), sub: format.int(t.answeredOnTime) + ' de ' + format.int(t.answered) },
-      { label: 'Tempo médio até justificar', value: format.hours(average(t.responseHours, t.responseTimed)), sub: 'desde a geração do registro' }
+      { label: 'Tempo médio até justificar', value: format.hours(average(t.responseHours, t.responseTimed)), sub: 'desde a geração do registro, em dias úteis' }
     ];
     if (state.data.showReview) {
       tiles.push({ label: 'Justificativas aceitas', value: format.pct(share(t.accepted, reviewed)), sub: format.int(t.accepted) + ' de ' + format.int(reviewed) + ' avaliadas' });
-      tiles.push({ label: 'Tempo médio de avaliação', value: format.hours(average(t.reviewHours, t.reviewTimed)), sub: 'desde a justificativa' });
+      tiles.push({ label: 'Tempo médio de avaliação', value: format.hours(average(t.reviewHours, t.reviewTimed)), sub: 'desde a justificativa, em dias úteis' });
     }
     var container = dom.clear(dom.byId('insights-kpis'));
     tiles.forEach(function (tile) {
@@ -4613,9 +4682,7 @@ window.App = (function () {
     dom.fillSelect(yearSelect, data.years.map(function (year) { return { value: String(year), label: String(year) }; }));
     yearSelect.value = String(data.year);
 
-    var months = {};
-    prep.days.forEach(function (day) { months[day.month] = true; });
-    dom.fillSelect(dom.byId(FILTER_IDS.month), Object.keys(months).map(Number).sort(function (a, b) { return a - b; })
+    dom.fillSelect(dom.byId(FILTER_IDS.month), prep.months
       .map(function (month) { return { value: String(month), label: fmt.capitalize(monthLabel(month)) }; }), 'Todos');
     dom.fillSelect(dom.byId(FILTER_IDS.region), prep.regions.map(function (region) {
       return { value: region.id, label: region.name };
@@ -4685,6 +4752,7 @@ window.App = (function () {
         state.data = response;
         state.year = response.year;
         state.prep = prepare(response);
+        state.calendar.month = 0; // outro ano: o calendário volta ao mês padrão
         state.loaded = true;
         fillFilters();
         render();
